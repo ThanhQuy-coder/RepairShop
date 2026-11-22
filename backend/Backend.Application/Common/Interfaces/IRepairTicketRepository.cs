@@ -20,6 +20,7 @@ public interface IRepairTicketRepository
     void TrackNewInvoice(Invoice invoice);
     void TrackNewWarranty(Warranty warranty);
     Task<RepairTicket?> GetByTicketCodeForTrackingAsync(string ticketCode);
+    Task<RepairTicket?> GetByTicketCodeForQuoteActionAsync(string ticketCode);
 
     Task<(List<RepairTicket> Items, int Total)> SearchAsync(
         string? statusCode, Guid? technicianId, Guid? customerId,

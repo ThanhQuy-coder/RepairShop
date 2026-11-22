@@ -4,6 +4,7 @@ import type {
   CreateTicketRequest,
   StatusHistoryItem,
   PublicTicketTracking,
+  PublicQuote,
   TicketDetail,
   TicketPartUsed,
   TicketImage,
@@ -41,6 +42,27 @@ export const ticketService = {
   trackByCode: (ticketCode: string) =>
     apiClient
       .get<PublicTicketTracking>(`/public/tickets/${ticketCode}/tracking`)
+      .then((res) => res.data),
+
+  approvePublicQuote: (ticketCode: string, quoteId: string, phone?: string) =>
+    apiClient
+      .patch<PublicQuote>(
+        `/public/tickets/${encodeURIComponent(ticketCode)}/quotes/${quoteId}/approve`,
+        { phone: phone?.trim() || null }
+      )
+      .then((res) => res.data),
+
+  rejectPublicQuote: (
+    ticketCode: string,
+    quoteId: string,
+    rejectReason: string,
+    phone?: string
+  ) =>
+    apiClient
+      .patch<PublicQuote>(
+        `/public/tickets/${encodeURIComponent(ticketCode)}/quotes/${quoteId}/reject`,
+        { phone: phone?.trim() || null, rejectReason }
+      )
       .then((res) => res.data),
 
   list: (filters: TicketListFilters) =>

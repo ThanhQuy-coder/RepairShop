@@ -11,6 +11,25 @@ public record PublicTicketTrackingResponse(
     string Status,
     string StatusLabel,        // tên trạng thái tiếng Việt, thân thiện hơn code
     List<PublicStatusHistoryItem> StatusHistory,
-    DateTime? EstimatedCompletion);
+    DateTime? EstimatedCompletion,
+    PublicQuoteDto? LatestQuote = null);
 
 public record PublicStatusHistoryItem(string Status, string StatusLabel, DateTime ChangedAt);
+
+public record PublicQuoteDto(
+    Guid Id,
+    string Description,
+    decimal TotalAmount,
+    string Status,
+    int Version,
+    DateTime CreatedAt,
+    string? RejectReason,
+    List<PublicQuoteItemDto> Items);
+
+public record PublicQuoteItemDto(
+    Guid Id,
+    string ItemType,
+    string Description,
+    int Quantity,
+    decimal UnitPrice,
+    decimal Subtotal);

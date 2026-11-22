@@ -1,8 +1,10 @@
+using RepairShop.Application.Modules.Quotes.Commands;
 using RepairShop.Application.Modules.Tickets.Queries;
 using RepairShop.Application.Modules.Warranty.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace RepairShop.API.Controllers;
 
@@ -30,10 +32,41 @@ public class PublicTrackingController : ControllerBase
     }
 
     [HttpGet("~/api/public/warranties/{warrantyCode}/tracking")]
-    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("PublicTrackingPolicy")]
+    [EnableRateLimiting("PublicTrackingPolicy")]
     public async Task<IActionResult> TrackWarranty(string warrantyCode, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(new TrackWarrantyByCodeQuery(warrantyCode), cancellationToken);
+        return Ok(result);
+    }
+
+    public record PublicApproveQuoteBody(string? Phone);
+    public record PublicRejectQuoteBody(string? Phone, string RejectReason);
+
+    [HttpPatch("{ticketCode}/quotes/{quoteId:guid}/approve")]
+    [EnableRateLimiting("PublicTrackingPolicy")]
+    public async Task<IActionResult> ApproveQuote(
+        string ticketCode,
+        Guid quoteId,
+        [FromBody] PublicApproveQuoteBody? body,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(
+            new PublicApproveQuoteCommand(ticketCode, quoteId, body?.Phone),
+            cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpPatch("{ticketCode}/quotes/{quoteId:guid}/reject")]
+    [EnableRateLimiting("PublicTrackingPolicy")]
+    public async Task<IActionResult> RejectQuote(
+        string ticketCode,
+        Guid quoteId,
+        [FromBody] PublicRejectQuoteBody body,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(
+            new PublicRejectQuoteCommand(ticketCode, quoteId, body.Phone, body.RejectReason),
+            cancellationToken);
         return Ok(result);
     }
 }

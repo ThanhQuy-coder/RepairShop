@@ -86,9 +86,20 @@ public class RepairTicketRepository : IRepairTicketRepository
         _context.RepairTickets
             .Include(t => t.Device)
             .Include(t => t.Status)
+            .Include(t => t.Quotes).ThenInclude(q => q.Items)
             .Include(t => t.StatusHistories).ThenInclude(h => h.Status)
             .AsSplitQuery()
             .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.TicketCode == ticketCode);
+
+    public Task<RepairTicket?> GetByTicketCodeForQuoteActionAsync(string ticketCode) =>
+        _context.RepairTickets
+            .Include(t => t.Customer)
+            .Include(t => t.Device)
+            .Include(t => t.Status)
+            .Include(t => t.Quotes).ThenInclude(q => q.Items)
+            .Include(t => t.StatusHistories).ThenInclude(h => h.Status)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(t => t.TicketCode == ticketCode);
 
     public async Task<(List<RepairTicket> Items, int Total)> SearchAsync(

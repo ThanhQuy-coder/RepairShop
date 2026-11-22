@@ -47,12 +47,38 @@ public class TrackTicketByCodeQueryHandler : IRequestHandler<TrackTicketByCodeQu
         // Chủ động KHÔNG map h.ChangedByUser hay h.Note vào response — 2 field này thuộc dữ liệu nội bộ
         // (ai xử lý, ghi chú kỹ thuật) không phải thứ khách hàng cần biết.
 
+        var latestQuote = ticket.Quotes
+            .OrderByDescending(q => q.Version)
+            .ThenByDescending(q => q.CreatedAt)
+            .FirstOrDefault();
+
+        PublicQuoteDto? mappedQuote = latestQuote is null
+            ? null
+            : new PublicQuoteDto(
+                latestQuote.Id,
+                latestQuote.Description,
+                latestQuote.TotalAmount,
+                latestQuote.Status.ToString(),
+                latestQuote.Version,
+                latestQuote.CreatedAt,
+                latestQuote.RejectReason,
+                latestQuote.Items
+                    .Select(i => new PublicQuoteItemDto(
+                        i.Id,
+                        i.ItemType.ToString(),
+                        i.Description,
+                        i.Quantity,
+                        i.UnitPrice,
+                        i.Subtotal))
+                    .ToList());
+
         return new PublicTicketTrackingResponse(
             ticket.TicketCode,
             $"{ticket.Device.Brand} {ticket.Device.Model}", // KHÔNG trả SerialNumber (định danh nhạy cảm)
             ticket.Status.Code,
             StatusLabels.GetValueOrDefault(ticket.Status.Code, ticket.Status.Name),
             history,
-            null); // EstimatedCompletion: chưa có logic ước lượng thời gian -> để null, KHÔNG bịa số liệu
+            null, // EstimatedCompletion: chưa có logic ước lượng thời gian -> để null, KHÔNG bịa số liệu
+            mappedQuote);
     }
 }

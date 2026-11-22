@@ -123,7 +123,10 @@ apiClient.interceptors.response.use(
         break;
 
       case 403:
-        if (!window.location.pathname.startsWith('/unauthorized')) {
+        if (
+          requiresAuthPath(window.location.pathname) &&
+          !window.location.pathname.startsWith('/unauthorized')
+        ) {
           window.location.href = '/unauthorized';
         }
         break;

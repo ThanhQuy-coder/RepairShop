@@ -1,22 +1,42 @@
-import type { Quote } from '../../types/quote.types';
 import { Badge } from '../common';
 import styles from './QuoteCard.module.css';
 
+interface QuoteCardQuote {
+  id: string;
+  description: string;
+  totalAmount: number;
+  status: string;
+  createdAt: string;
+  rejectReason?: string | null;
+  items: {
+    id: string;
+    itemType: string;
+    description: string;
+    quantity: number;
+    unitPrice: number;
+    subtotal: number;
+  }[];
+}
+
 interface QuoteCardProps {
-  quote: Quote;
+  quote: QuoteCardQuote;
   children?: React.ReactNode; // slot cho action (QuoteApprovalForm) — chỉ Customer mới truyền vào
 }
 
-const STATUS_VARIANT: Record<string, 'default' | 'success' | 'danger'> = {
+const STATUS_VARIANT: Record<string, 'default' | 'success' | 'warning' | 'danger'> = {
   Pending: 'default',
   Approved: 'success',
   Rejected: 'danger',
+  QuoteRejected: 'danger',
+  NeedsRequote: 'warning',
 };
 
 const STATUS_LABEL: Record<string, string> = {
   Pending: 'Đang chờ xác nhận',
   Approved: 'Đã đồng ý',
   Rejected: 'Đã từ chối',
+  QuoteRejected: 'Đã từ chối - chờ báo giá lại',
+  NeedsRequote: 'Cần báo giá lại',
 };
 
 const ITEM_TYPE_LABEL: Record<string, string> = { Service: 'Dịch vụ', Part: 'Linh kiện' };
@@ -31,7 +51,9 @@ export default function QuoteCard({ quote, children }: QuoteCardProps) {
             Ngày tạo: {new Date(quote.createdAt).toLocaleDateString('vi-VN')}
           </span>
         </div>
-        <Badge variant={STATUS_VARIANT[quote.status]}>{STATUS_LABEL[quote.status]}</Badge>
+        <Badge variant={STATUS_VARIANT[quote.status] ?? 'default'}>
+          {STATUS_LABEL[quote.status] ?? quote.status}
+        </Badge>
       </div>
 
       {/* Diagnosis + Services + Parts + Quantity + Price = Total — đúng bố cục mentor yêu cầu */}
@@ -50,7 +72,7 @@ export default function QuoteCard({ quote, children }: QuoteCardProps) {
             {quote.items.map((item) => (
               <tr key={item.id}>
                 <td>{item.description}</td>
-                <td className={styles.colType}>{ITEM_TYPE_LABEL[item.itemType]}</td>
+                <td className={styles.colType}>{ITEM_TYPE_LABEL[item.itemType] ?? item.itemType}</td>
                 <td className={styles.colNum}>{item.quantity}</td>
                 <td className={styles.colNum}>{item.unitPrice.toLocaleString('vi-VN')}đ</td>
                 <td className={styles.colNum}>{item.subtotal.toLocaleString('vi-VN')}đ</td>
@@ -65,6 +87,12 @@ export default function QuoteCard({ quote, children }: QuoteCardProps) {
           </tfoot>
         </table>
       </div>
+
+      {quote.rejectReason && (quote.status === 'QuoteRejected' || quote.status === 'Rejected') && (
+        <p style={{ marginTop: 12, fontSize: 'var(--font-size-sm)', color: 'var(--color-danger, #b91c1c)' }}>
+          Lý do từ chối: {quote.rejectReason}
+        </p>
+      )}
 
       {children && <div className={styles.actionsSlot}>{children}</div>}
     </div>

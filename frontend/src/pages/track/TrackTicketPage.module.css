@@ -52,6 +52,27 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
+
+.quoteSection {
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--color-border, #d9dfd9);
+}
+
+.quoteSectionTitle {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  margin-bottom: var(--spacing-md);
+}
+
+.quoteNotice {
+  margin-top: var(--spacing-sm);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm, 4px);
+  background: #fef3c7;
+  color: #92400e;
+  font-size: var(--font-size-sm);
+}
 @media (max-width: 540px) {
   .wrapper {
     padding: 30px 16px 56px;

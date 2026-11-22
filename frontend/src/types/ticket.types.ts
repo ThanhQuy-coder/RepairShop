@@ -44,6 +44,26 @@ export interface StatusHistoryItem {
   note?: string;
 }
 
+export interface PublicQuoteItem {
+  id: string;
+  itemType: 'Service' | 'Part' | string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+}
+
+export interface PublicQuote {
+  id: string;
+  description: string;
+  totalAmount: number;
+  status: string;
+  version: number;
+  createdAt: string;
+  rejectReason?: string | null;
+  items: PublicQuoteItem[];
+}
+
 export interface PublicTicketTracking {
   ticketCode: string;
   deviceLabel: string; // Backend trả "deviceLabel", không phải "device"
@@ -51,6 +71,7 @@ export interface PublicTicketTracking {
   statusLabel: string; // nhãn tiếng Việt hiện sẵn — dùng trực tiếp, không cần map lại ở Frontend
   statusHistory: PublicStatusHistoryItem[];
   estimatedCompletion: string | null;
+  latestQuote?: PublicQuote | null;
 }
 
 export interface TicketListItem {
