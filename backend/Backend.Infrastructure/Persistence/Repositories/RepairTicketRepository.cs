@@ -69,7 +69,8 @@ public class RepairTicketRepository : IRepairTicketRepository
     public Task<bool> TicketCodeExistsAsync(string ticketCode) =>
         _context.RepairTickets.AnyAsync(t => t.TicketCode == ticketCode);
 
-    public async Task AddAsync(RepairTicket ticket) => await _context.RepairTickets.AddAsync(ticket);
+    public async Task AddAsync(RepairTicket ticket) 
+        => await _context.RepairTickets.AddAsync(ticket);
 
     public Task SaveChangesAsync() => _context.SaveChangesAsync();
 

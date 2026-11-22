@@ -15,11 +15,6 @@ public class AIAdvisoryController : ControllerBase
     private readonly IMediator _mediator;
     public AIAdvisoryController(IMediator mediator) => _mediator = mediator;
 
-    /// <summary>
-    /// Contract Task 4 mục 13.1 Tuần 2: POST /api/ai/advice — Authorization: Customer, Receptionist.
-    /// Request chỉ chứa deviceType/brand/model/issueDescription — Backend TỰ query context
-    /// thật từ PostgreSQL ở tầng Infrastructure (Task 6.15), Frontend không gửi giá/dịch vụ nào cả.
-    /// </summary>
     [HttpPost("advice")]
     [Authorize(Policy = AuthorizationPolicies.CustomerOrReceptionist)]
     public async Task<IActionResult> GetAdvice(GetAIAdviceCommand command)
@@ -28,10 +23,6 @@ public class AIAdvisoryController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>
-    /// Task 4.1 — Tư vấn MAS cho Guest/Customer: Backend dựng context, gọi FastAPI,
-    /// hậu kiểm rồi trả kết quả có cấu trúc. Không lộ lỗi kỹ thuật ra ngoài.
-    /// </summary>
     [HttpPost("consult")]
     [AllowAnonymous]
     [EnableRateLimiting("PublicAiConsultPolicy")]

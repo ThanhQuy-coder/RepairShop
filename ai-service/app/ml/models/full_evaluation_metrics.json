@@ -1,5 +1,5 @@
 {
-  "generatedAtUtc": "2026-11-14T11:14:16.649401+00:00",
+  "generatedAtUtc": "2026-11-22T02:31:59.272709+00:00",
   "intentClassification": {
     "artifactSummary": {
       "modelType": "TfidfVectorizer(char_wb, 2..5) + LogisticRegression(balanced, C=8.0)",
@@ -1255,10 +1255,10 @@
       "macroF1": 1.0,
       "latencyMs": {
         "count": 120,
-        "meanMs": 42.1418,
-        "p50Ms": 1.7098,
-        "p95Ms": 3.7649,
-        "maxMs": 4821.2304
+        "meanMs": 56.9861,
+        "p50Ms": 2.9177,
+        "p95Ms": 6.195,
+        "maxMs": 6450.7459
       },
       "mismatches": []
     }
@@ -1272,10 +1272,10 @@
       "matchedAnyRate": 0.95,
       "latencyMs": {
         "count": 20,
-        "meanMs": 8.7574,
-        "p50Ms": 2.7504,
-        "p95Ms": 25.6865,
-        "maxMs": 41.4324
+        "meanMs": 13.7635,
+        "p50Ms": 4.6512,
+        "p95Ms": 45.1396,
+        "maxMs": 65.7007
       },
       "nonTop1Details": [
         {
@@ -1364,10 +1364,10 @@
       "matchedAnyRate": 0.95,
       "latencyMs": {
         "count": 20,
-        "meanMs": 1.8033,
-        "p50Ms": 1.6742,
-        "p95Ms": 2.6382,
-        "maxMs": 3.3964
+        "meanMs": 2.6951,
+        "p50Ms": 2.5719,
+        "p95Ms": 4.1219,
+        "maxMs": 4.583
       },
       "nonTop1Details": [
         {
@@ -1433,10 +1433,10 @@
       "matchedAnyRate": 1.0,
       "latencyMs": {
         "count": 16,
-        "meanMs": 2.9174,
-        "p50Ms": 2.1634,
-        "p95Ms": 6.962,
-        "maxMs": 8.9137
+        "meanMs": 4.5009,
+        "p50Ms": 3.2326,
+        "p95Ms": 10.0176,
+        "maxMs": 14.7124
       },
       "nonTop1Details": []
     },
@@ -1447,10 +1447,10 @@
       "falsePositiveRate": 0.25,
       "latencyMs": {
         "count": 4,
-        "meanMs": 143.576,
-        "p50Ms": 52.5731,
-        "p95Ms": 409.2945,
-        "maxMs": 464.2372
+        "meanMs": 214.0199,
+        "p50Ms": 90.5285,
+        "p95Ms": 590.4179,
+        "maxMs": 665.0838
       }
     },
     "legacyLabelNote": "eval_holdout.json cases H02 and H09 tag laptop thermal cleaning queries with legacy phone service ID svc-ve-sinh instead of laptop service ID svc-tan-nhiet; DeviceType Layer-1 intentionally filters out phone services for laptop devices."
@@ -1471,10 +1471,10 @@
     "outOfStockExclusionRate": 1.0,
     "latencyMs": {
       "count": 20,
-      "meanMs": 4.0349,
-      "p50Ms": 3.9754,
-      "p95Ms": 5.9631,
-      "maxMs": 6.0859
+      "meanMs": 5.7356,
+      "p50Ms": 6.0029,
+      "p95Ms": 7.7503,
+      "maxMs": 8.7058
     },
     "errors": []
   },
@@ -1492,10 +1492,10 @@
     "groundedIdRate": 1.0,
     "latencyMs": {
       "count": 120,
-      "meanMs": 5.8081,
-      "p50Ms": 3.7074,
-      "p95Ms": 12.9752,
-      "maxMs": 63.1334
+      "meanMs": 7.7624,
+      "p50Ms": 5.4392,
+      "p95Ms": 16.9528,
+      "maxMs": 103.9213
     },
     "scenarioSuiteCount": 12,
     "scenarioSuitePassed": 12,
