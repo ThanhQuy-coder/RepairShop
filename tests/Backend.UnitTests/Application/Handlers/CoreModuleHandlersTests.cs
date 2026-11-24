@@ -1,6 +1,7 @@
 using Moq;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Billing.Commands;
 using RepairShop.Application.Modules.Identity.Commands;
 using RepairShop.Application.Modules.Inspections;
 using RepairShop.Domain.Common;

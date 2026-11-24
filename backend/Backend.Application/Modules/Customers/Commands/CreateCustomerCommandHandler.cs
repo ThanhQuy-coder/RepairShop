@@ -1,9 +1,11 @@
+using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.DTOs;
 using RepairShop.Domain.Modules.Customers;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Exceptions;
 
 namespace RepairShop.Application.Modules.Customers.Commands;
 
@@ -29,19 +31,19 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
     {
         var existing = await _customerRepository.GetByPhoneAsync(request.Phone);
         if (existing is not null)
-            throw new InvalidOperationException($"Khách hàng với số điện thoại '{request.Phone}' đã tồn tại.");
+            throw new DomainException($"Khách hàng với số điện thoại '{request.Phone}' đã tồn tại.");
 
         if (request.UserId is not null)
         {
             var user = await _userRepository.GetByIdAsync(request.UserId.Value)
-                ?? throw new KeyNotFoundException($"Không tìm thấy tài khoản với Id '{request.UserId}'.");
+                ?? throw new NotFoundException("Tài khoản", request.UserId.Value);
 
             if (user.Role?.Name != Roles.Customer)
-                throw new InvalidOperationException($"Tài khoản '{user.Email}' không có vai trò Customer.");
+                throw new DomainException($"Tài khoản '{user.Email}' không có vai trò Customer.");
 
             var alreadyLinked = await _customerRepository.GetByUserIdAsync(request.UserId.Value);
             if (alreadyLinked is not null)
-                throw new InvalidOperationException($"Tài khoản '{user.Email}' đã liên kết với 1 hồ sơ khách hàng khác.");
+                throw new DomainException($"Tài khoản '{user.Email}' đã liên kết với 1 hồ sơ khách hàng khác.");
         }
 
         Guid? linkedUserId = request.UserId;
@@ -52,12 +54,12 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
             if (userWithSamePhone is not null)
             {
                 if (userWithSamePhone.Role?.Name != Roles.Customer)
-                    throw new InvalidOperationException(
+                    throw new DomainException(
                         $"Số điện thoại '{request.Phone}' đang thuộc tài khoản không phải Customer.");
 
                 var alreadyLinked = await _customerRepository.GetByUserIdAsync(userWithSamePhone.Id);
                 if (alreadyLinked is not null)
-                    throw new InvalidOperationException(
+                    throw new DomainException(
                         $"Tài khoản '{userWithSamePhone.Email}' đã liên kết với 1 hồ sơ khách hàng khác.");
 
                 linkedUserId = userWithSamePhone.Id;

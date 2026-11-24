@@ -1,4 +1,6 @@
-using RepairShop.Domain.Modules.Billing;
+﻿using RepairShop.Domain.Modules.Billing;
+
+namespace RepairShop.Application.Common.Interfaces;
 
 public interface IInvoiceRepository
 {

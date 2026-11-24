@@ -7,6 +7,8 @@ using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
 
+namespace RepairShop.Application.Modules.Tickets.Commands;
+
 public class FailQualityCheckCommandHandler : IRequestHandler<FailQualityCheckCommand, TicketResponse>
 {
     private readonly IRepairTicketRepository _ticketRepository;

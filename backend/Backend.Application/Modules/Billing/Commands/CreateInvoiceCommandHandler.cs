@@ -1,9 +1,12 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Billing.DTOs;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Billing.Enums;
+
+namespace RepairShop.Application.Modules.Billing.Commands;
 
 public class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceCommand, InvoiceResponse>
 {
@@ -26,7 +29,8 @@ public class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceCommand,
         var approvedQuote = ticket.Quotes.FirstOrDefault(q => q.Status == QuoteStatus.Approved)
             ?? throw new DomainException("Ticket chưa có báo giá được duyệt, không thể xuất hóa đơn.");
 
-        var paymentMethod = Enum.Parse<PaymentMethod>(request.PaymentMethod, ignoreCase: true);
+        if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, ignoreCase: true, out var paymentMethod))
+            throw new DomainException($"Phương thức thanh toán '{request.PaymentMethod}' không hợp lệ.");
         var userId = _currentUser.UserId!.Value;
 
         var invoice = ticket.CreateInvoice(paymentMethod, approvedQuote.TotalAmount, userId, approvedQuote.Id);

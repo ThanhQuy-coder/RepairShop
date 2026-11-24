@@ -1,6 +1,8 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RepairShop.Domain.Modules.Inventory;
+
+namespace RepairShop.Infrastructure.Persistence.Configurations;
 
 public class InventoryConfiguration : IEntityTypeConfiguration<Inventory>
 {

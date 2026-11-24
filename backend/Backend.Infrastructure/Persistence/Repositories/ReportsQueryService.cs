@@ -48,38 +48,8 @@ public class ReportsQueryService : IReportsQueryService
         return new RevenueSummary(today, thisWeek, thisMonth);
     }
 
-    public async Task<List<TechnicianSummaryItem>> GetTechnicianSummaryAsync()
-    {
-        var technicians = await _context.Users
-            .Where(u => u.Role.Name == Roles.Technician && u.IsActive)
-            .ToListAsync();
-
-        var result = new List<TechnicianSummaryItem>();
-
-        foreach (var tech in technicians)
-        {
-            var completed = await _context.RepairTickets
-                .CountAsync(t => t.TechnicianId == tech.Id && t.Status.Code == RepairStatusCodes.Delivered);
-
-            var inProgress = await _context.RepairTickets
-                .CountAsync(t => t.TechnicianId == tech.Id && InRepairCodes.Contains(t.Status.Code));
-
-            // Average completion: từ ReceivedAt -> DeliveredAt, chỉ tính ticket đã DELIVERED —
-            // KHÔNG xây thuật toán đánh giá nhân viên phức tạp (đúng lưu ý Task 7.8), chỉ 1 con số trung bình đơn giản.
-            var deliveredTickets = await _context.RepairTickets
-                .Where(t => t.TechnicianId == tech.Id && t.Status.Code == RepairStatusCodes.Delivered && t.DeliveredAt != null)
-                .Select(t => new { t.ReceivedAt, t.DeliveredAt })
-                .ToListAsync();
-
-            double? avgHours = deliveredTickets.Count > 0
-                ? deliveredTickets.Average(t => (t.DeliveredAt!.Value - t.ReceivedAt).TotalHours)
-                : null;
-
-            result.Add(new TechnicianSummaryItem(tech.FullName, completed, inProgress, avgHours));
-        }
-
-        return result.OrderByDescending(t => t.Completed).ToList();
-    }
+    public Task<List<TechnicianSummaryItem>> GetTechnicianSummaryAsync() =>
+        GetTechnicianPerformanceAsync(null, null);
 
     public async Task<RevenueReportResponse> GetRevenueReportAsync(DateTime? fromDate, DateTime? toDate, RevenueGroupBy groupBy)
     {
@@ -89,6 +59,7 @@ public class ReportsQueryService : IReportsQueryService
         // Invoice trong khoảng thời gian (lọc theo CreatedAt, không phải PaidAt — để thấy đủ cả
         // hóa đơn chưa thanh toán phát sinh trong kỳ, phục vụ đúng checklist "Total invoice/Paid/Unpaid")
         var invoicesInRange = await _context.Invoices
+            .AsNoTracking()
             .Where(i => i.CreatedAt >= from && i.CreatedAt <= to)
             .ToListAsync();
 
@@ -204,11 +175,13 @@ public class ReportsQueryService : IReportsQueryService
         var toExclusive = ToUtc(toDate)?.Date.AddDays(1) ?? DateTime.UtcNow;
 
         var invoices = await _context.Invoices
+            .AsNoTracking()
             .Where(invoice => invoice.PaidAt != null &&
                 invoice.PaidAt >= from && invoice.PaidAt < toExclusive)
             .ToListAsync();
         var ticketIds = invoices.Select(invoice => invoice.RepairTicketId).ToList();
         var tickets = await _context.RepairTickets
+            .AsNoTracking()
             .Where(ticket => ticketIds.Contains(ticket.Id))
             .Include(ticket => ticket.TicketParts)
             .ToDictionaryAsync(ticket => ticket.Id);
@@ -219,6 +192,7 @@ public class ReportsQueryService : IReportsQueryService
             .Distinct()
             .ToList();
         var quotes = await _context.Quotes
+            .AsNoTracking()
             .Where(quote => quoteIds.Contains(quote.Id))
             .Include(quote => quote.Items)
                 .ThenInclude(item => item.Service)

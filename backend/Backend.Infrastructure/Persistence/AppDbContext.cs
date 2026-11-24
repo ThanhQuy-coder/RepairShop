@@ -51,7 +51,6 @@ public class AppDbContext : DbContext
     public DbSet<SLAPolicy> SLAPolicies => Set<SLAPolicy>();
     public DbSet<TicketSLA> TicketSLAs => Set<TicketSLA>();
     public DbSet<DiagnosisSymptom> DiagnosisSymptoms => Set<DiagnosisSymptom>();
-    public DbSet<InspectionTemplate> InspectionTemplates => Set<InspectionTemplate>();
     public DbSet<InspectionResult> InspectionResults => Set<InspectionResult>();
     public DbSet<InspectionItemResult> InspectionItemResults => Set<InspectionItemResult>();
 

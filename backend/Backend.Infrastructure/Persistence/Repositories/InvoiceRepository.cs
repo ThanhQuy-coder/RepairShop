@@ -1,6 +1,9 @@
+﻿using RepairShop.Application.Common.Interfaces;
 using RepairShop.Domain.Modules.Billing;
 using RepairShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+
+namespace RepairShop.Infrastructure.Persistence.Repositories;
 
 public class InvoiceRepository : IInvoiceRepository
 {

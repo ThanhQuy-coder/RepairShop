@@ -7,6 +7,8 @@ using RepairShop.Domain.Common;
 using RepairShop.Domain.Modules.Appointments;
 using RepairShop.Application.Modules.Appointments.Mappings;
 
+namespace RepairShop.Application.Modules.Appointments.Commands;
+
 public class ConfirmAppointmentCommandHandler : IRequestHandler<ConfirmAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _repo;
@@ -29,11 +31,11 @@ public class ConfirmAppointmentCommandHandler : IRequestHandler<ConfirmAppointme
 
         appointment.Confirm(_currentUser.UserId!.Value);
         _repo.Update(appointment);
+        await _repo.SaveChangesAsync();
 
         await NotifyCustomerIfLinked(appointment.CustomerId,
             NotificationTypes.AppointmentConfirmed, "Lịch hẹn đã được xác nhận",
             $"Lịch hẹn ngày {appointment.AppointmentDate:dd/MM/yyyy} của bạn đã được cửa hàng xác nhận.", appointment.Id);
-        await _repo.SaveChangesAsync();
         return appointment.ToResponse();
     }
 

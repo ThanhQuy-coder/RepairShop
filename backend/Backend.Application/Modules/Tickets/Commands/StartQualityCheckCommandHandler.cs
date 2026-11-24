@@ -6,6 +6,8 @@ using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
 
+namespace RepairShop.Application.Modules.Tickets.Commands;
+
 public class StartQualityCheckCommandHandler : IRequestHandler<StartQualityCheckCommand, TicketResponse>
 {
     private readonly IRepairTicketRepository _ticketRepository;

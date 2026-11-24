@@ -1,3 +1,4 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using RepairShop.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +25,8 @@ public class CurrentUserService : ICurrentUserService
     }
 
     public string? Email =>
-        _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.Email);
+        _httpContextAccessor.HttpContext?.User.FindFirstValue(JwtRegisteredClaimNames.Email)
+        ?? _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.Email);
 
     public string? Role =>
         _httpContextAccessor.HttpContext?.User.FindFirstValue("role")

@@ -1,6 +1,8 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RepairShop.Domain.Modules.Tickets;
+
+namespace RepairShop.Infrastructure.Persistence.Configurations;
 
 public class TicketImageConfiguration : IEntityTypeConfiguration<TicketImage>
 {

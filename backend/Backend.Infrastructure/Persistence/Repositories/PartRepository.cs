@@ -1,7 +1,9 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Domain.Modules.Inventory;
 using RepairShop.Infrastructure.Persistence;
+
+namespace RepairShop.Infrastructure.Persistence.Repositories;
 
 public class PartRepository : IPartRepository
 {

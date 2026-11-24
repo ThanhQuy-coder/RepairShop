@@ -1,4 +1,6 @@
-using RepairShop.Domain.Modules.Inventory;
+﻿using RepairShop.Domain.Modules.Inventory;
+
+namespace RepairShop.Application.Common.Interfaces;
 
 public interface IPartRepository
 {

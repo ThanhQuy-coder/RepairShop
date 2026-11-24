@@ -3,6 +3,8 @@ using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 
+namespace RepairShop.Application.Modules.Tickets.Commands;
+
 public class RecordCompletionNotesCommandHandler : IRequestHandler<RecordCompletionNotesCommand, Unit>
 {
     private readonly IRepairTicketRepository _ticketRepository;

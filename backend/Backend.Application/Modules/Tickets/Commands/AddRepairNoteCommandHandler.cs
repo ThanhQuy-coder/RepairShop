@@ -3,6 +3,8 @@ using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 
+namespace RepairShop.Application.Modules.Tickets.Commands;
+
 public class AddRepairNoteCommandHandler : IRequestHandler<AddRepairNoteCommand, Unit>
 {
     private readonly IRepairTicketRepository _ticketRepository;

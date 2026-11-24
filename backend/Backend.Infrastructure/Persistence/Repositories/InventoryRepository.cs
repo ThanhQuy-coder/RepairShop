@@ -12,6 +12,18 @@ public class InventoryRepository : IInventoryRepository
     public Task<Inventory?> GetByPartIdAsync(Guid partId) =>
         _context.Inventories.Include(i => i.Transactions).FirstOrDefaultAsync(i => i.PartId == partId);
 
+    public async Task<Dictionary<Guid, Inventory>> GetByPartIdsAsync(
+        IEnumerable<Guid> partIds, CancellationToken cancellationToken = default)
+    {
+        var ids = partIds.Distinct().ToList();
+        if (ids.Count == 0) return new Dictionary<Guid, Inventory>();
+
+        return await _context.Inventories
+            .AsNoTracking()
+            .Where(i => ids.Contains(i.PartId))
+            .ToDictionaryAsync(i => i.PartId, cancellationToken);
+    }
+
     public async Task AddAsync(Inventory inventory) => await _context.Inventories.AddAsync(inventory);
 
     public void TrackNewTransaction(InventoryTransaction transaction) =>

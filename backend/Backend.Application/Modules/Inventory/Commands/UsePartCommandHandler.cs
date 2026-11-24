@@ -3,7 +3,10 @@ using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.DTOs;
 using RepairShop.Domain.Modules.Tickets;
+
+namespace RepairShop.Application.Modules.Inventory.Commands;
 
 public class UsePartCommandHandler : IRequestHandler<UsePartCommand, UsePartResponse>
 {

@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RepairShop.Domain.Modules.Tickets;
 
+namespace RepairShop.Infrastructure.Persistence.Configurations;
+
 public class RepairTicketStatusHistoryConfiguration : IEntityTypeConfiguration<RepairTicketStatusHistory>
 {
     public void Configure(EntityTypeBuilder<RepairTicketStatusHistory> builder)

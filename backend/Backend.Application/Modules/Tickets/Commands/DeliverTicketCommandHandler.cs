@@ -1,10 +1,12 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
+
+namespace RepairShop.Application.Modules.Tickets.Commands;
 
 public class DeliverTicketCommandHandler : IRequestHandler<DeliverTicketCommand, TicketResponse>
 {
@@ -46,13 +48,13 @@ public class DeliverTicketCommandHandler : IRequestHandler<DeliverTicketCommand,
             ticket.Deliver(deliveredStatus, userId, request.DeliveryNote); // enforce đã thanh toán (Task 4.12)
             _ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
 
-            await TicketNotificationHelper.NotifyCustomerIfLinkedAsync(
-                _customerRepository, _notificationService, ticket.CustomerId,
-                "TicketDelivered", "Đã bàn giao thiết bị",
-                $"Phiếu {ticket.TicketCode} đã được bàn giao. Cảm ơn bạn đã sử dụng dịch vụ!", ticket.Id);
-
             await _ticketRepository.SaveChangesAsync();
         }, cancellationToken);
+
+        await TicketNotificationHelper.NotifyCustomerIfLinkedAsync(
+            _customerRepository, _notificationService, ticket.CustomerId,
+            "TicketDelivered", "Đã bàn giao thiết bị",
+            $"Phiếu {ticket.TicketCode} đã được bàn giao. Cảm ơn bạn đã sử dụng dịch vụ!", ticket.Id);
 
         _logger.LogInformation("Ticket {TicketCode} đã bàn giao cho khách", ticket.TicketCode);
         return TicketMapper.ToResponse(ticket);

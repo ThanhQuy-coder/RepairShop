@@ -1,7 +1,10 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Domain.Common;
+
+namespace RepairShop.Application.Modules.Quotes.Commands;
 
 public class RespondQuoteCommandHandler : IRequestHandler<RespondQuoteCommand, QuoteResponse>
 {

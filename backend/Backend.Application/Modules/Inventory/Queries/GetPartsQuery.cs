@@ -1,4 +1,5 @@
 using MediatR;
+using RepairShop.Application.Common.Interfaces;
 
 namespace RepairShop.Application.Modules.Inventory.Queries;
 

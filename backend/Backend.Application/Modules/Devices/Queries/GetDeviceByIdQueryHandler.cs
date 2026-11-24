@@ -1,3 +1,4 @@
+using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Devices.DTOs;
 using MediatR;
@@ -16,7 +17,7 @@ public class GetDeviceByIdQueryHandler : IRequestHandler<GetDeviceByIdQuery, Dev
     public async Task<DeviceResponse> Handle(GetDeviceByIdQuery request, CancellationToken cancellationToken)
     {
         var device = await _deviceRepository.GetByIdAsync(request.Id)
-            ?? throw new KeyNotFoundException($"Không tìm thấy thiết bị với Id '{request.Id}'.");
+            ?? throw new NotFoundException("Thiết bị", request.Id);
 
         return new DeviceResponse(
             device.Id,

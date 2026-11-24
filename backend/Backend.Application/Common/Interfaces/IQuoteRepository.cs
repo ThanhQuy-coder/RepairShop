@@ -1,4 +1,6 @@
-using RepairShop.Domain.Modules.Quotes;
+﻿using RepairShop.Domain.Modules.Quotes;
+
+namespace RepairShop.Application.Common.Interfaces;
 
 public interface IQuoteRepository
 {

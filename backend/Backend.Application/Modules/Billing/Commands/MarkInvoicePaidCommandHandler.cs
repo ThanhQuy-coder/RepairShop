@@ -1,5 +1,9 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Billing.DTOs;
+
+namespace RepairShop.Application.Modules.Billing.Commands;
 
 public class MarkInvoicePaidCommandHandler : IRequestHandler<MarkInvoicePaidCommand, InvoiceResponse>
 {

@@ -949,48 +949,6 @@ namespace RepairShop.Infrastructure.Persistence.Migrations
                     b.ToTable("InspectionResults", (string)null);
                 });
 
-            modelBuilder.Entity("RepairShop.Domain.Modules.Inspections.InspectionTemplate", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("DeviceType")
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<string>("InspectionType")
-                        .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DeviceType", "InspectionType", "SortOrder");
-
-                    b.ToTable("InspectionTemplates", (string)null);
-                });
-
             modelBuilder.Entity("RepairShop.Domain.Modules.Inventory.Inventory", b =>
                 {
                     b.Property<Guid>("Id")

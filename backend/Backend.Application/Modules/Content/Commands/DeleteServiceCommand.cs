@@ -2,6 +2,8 @@ using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 
+namespace RepairShop.Application.Modules.Content.Commands;
+
 public record ToggleServicePublishCommand(Guid Id, bool Publish) : IRequest<Unit>;
 
 public class ToggleServicePublishCommandHandler : IRequestHandler<ToggleServicePublishCommand, Unit>

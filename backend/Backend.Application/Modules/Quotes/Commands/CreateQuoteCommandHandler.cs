@@ -1,9 +1,10 @@
-using MediatR;
+﻿using MediatR;
 using FluentValidation.Results;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Quotes;
+using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Application.Modules.Tickets;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
@@ -12,10 +13,13 @@ using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Content;
 using RepairShop.Domain.Modules.Inventory;
 
+namespace RepairShop.Application.Modules.Quotes.Commands;
+
 public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, QuoteResponse>
 {
     private static ValidationException Invalid(string message) =>
         new(new[] { new ValidationFailure("Items", message) });
+
     private readonly IRepairTicketRepository _ticketRepository;
     private readonly IQuoteRepository _quoteRepository;
     private readonly IRepairStatusRepository _statusRepository;
@@ -26,8 +30,9 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
     private readonly INotificationService _notificationService;
     private readonly ILogger<CreateQuoteCommandHandler> _logger;
 
-    public CreateQuoteCommandHandler(IRepairTicketRepository ticketRepository,
-    IQuoteRepository quoteRepository,
+    public CreateQuoteCommandHandler(
+        IRepairTicketRepository ticketRepository,
+        IQuoteRepository quoteRepository,
         IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser,
         ICustomerRepository customerRepository,
@@ -69,6 +74,28 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
         var quote = new Quote(ticket.Id, request.Description, userId,
             (previous?.Version ?? 0) + 1, previous?.Id);
 
+        var serviceIds = request.Items
+            .Where(i => Enum.TryParse<QuoteItemType>(i.ItemType, true, out var t)
+                && t == QuoteItemType.Service && i.ServiceId.HasValue && i.PartId is null)
+            .Select(i => i.ServiceId!.Value)
+            .Distinct()
+            .ToList();
+
+        var partIds = request.Items
+            .Where(i => Enum.TryParse<QuoteItemType>(i.ItemType, true, out var t)
+                && t == QuoteItemType.Part && i.PartId.HasValue && i.ServiceId is null)
+            .Select(i => i.PartId!.Value)
+            .Distinct()
+            .ToList();
+
+        var servicesById = serviceIds.Count > 0
+            ? (await _serviceRepository.GetByIdsAsync(serviceIds)).ToDictionary(s => s.Id)
+            : new Dictionary<Guid, Service>();
+
+        var partsById = partIds.Count > 0
+            ? (await _partRepository.GetByIdsAsync(partIds)).ToDictionary(p => p.Id)
+            : new Dictionary<Guid, Part>();
+
         foreach (var item in request.Items)
         {
             if (!Enum.TryParse<QuoteItemType>(item.ItemType, true, out var itemType))
@@ -79,11 +106,10 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
                 if (item.ServiceId is null || item.PartId is not null)
                     throw Invalid("Hạng mục dịch vụ phải có ServiceId và không có PartId.");
 
-                var service = await _serviceRepository.GetByIdAsync(item.ServiceId.Value);
-                if (service is null || service.IsDeleted)
+                if (!servicesById.TryGetValue(item.ServiceId.Value, out var service) || service.IsDeleted)
                     throw new NotFoundException("Dịch vụ", item.ServiceId.Value);
                 if (!service.IsActive)
-                    throw Invalid($"Dịch vụ '{service.Name}' đã ngừng hoạt động.");
+                    throw Invalid($"Dịch vụ '{service.Name}' đã ngưng hoạt động.");
                 if (!string.IsNullOrWhiteSpace(service.DeviceType) &&
                     !string.Equals(service.DeviceType, ticket.Device.DeviceType.ToString(), StringComparison.OrdinalIgnoreCase))
                     throw Invalid($"Dịch vụ '{service.Name}' không phù hợp với loại thiết bị.");
@@ -98,11 +124,10 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
                 if (item.PartId is null || item.ServiceId is not null)
                     throw Invalid("Hạng mục linh kiện phải có PartId và không có ServiceId.");
 
-                var part = await _partRepository.GetByIdAsync(item.PartId.Value);
-                if (part is null || part.IsDeleted)
+                if (!partsById.TryGetValue(item.PartId.Value, out var part) || part.IsDeleted)
                     throw new NotFoundException("Linh kiện", item.PartId.Value);
                 if (!part.IsActive)
-                    throw Invalid($"Linh kiện '{part.Name}' đã ngừng hoạt động.");
+                    throw Invalid($"Linh kiện '{part.Name}' đã ngưng hoạt động.");
 
                 quote.AddItem(itemType, part.Name, item.Quantity, part.UnitPrice, partId: part.Id);
             }
@@ -112,11 +137,12 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
 
         var waitingApprovalStatus = await _statusRepository.GetByCodeAsync(RepairStatusCodes.WaitingApproval);
         if (!isRequote)
+        {
             ticket.SubmitQuote(waitingApprovalStatus, userId); // DIAGNOSING -> WAITING_APPROVAL
+            _ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
+        }
 
         await _quoteRepository.AddAsync(quote);
-
-        _ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
 
         await _quoteRepository.SaveChangesAsync();
 

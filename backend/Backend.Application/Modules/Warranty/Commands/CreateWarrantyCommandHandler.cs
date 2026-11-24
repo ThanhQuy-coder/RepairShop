@@ -1,8 +1,11 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Warranty.DTOs;
 using RepairShop.Domain.Modules.Warranty;
 using RepairShop.Domain.Common.Exceptions;
+
+namespace RepairShop.Application.Modules.Warranty.Commands;
 
 public class CreateWarrantyCommandHandler : IRequestHandler<CreateWarrantyCommand, WarrantyResponse>
 {
@@ -34,7 +37,7 @@ public class CreateWarrantyCommandHandler : IRequestHandler<CreateWarrantyComman
         var startDate = DateOnly.FromDateTime(ticket.DeliveredAt ?? DateTime.UtcNow);
         var endDate = startDate.AddMonths(package.DurationMonths);
 
-        Warranty? warranty = null;
+        Domain.Modules.Warranty.Warranty? warranty = null;
 
         await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {

@@ -9,6 +9,8 @@ using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Inspections;
 
+namespace RepairShop.Application.Modules.Tickets.Commands;
+
 public class PassQualityCheckCommandHandler : IRequestHandler<PassQualityCheckCommand, TicketResponse>
 {
     private readonly IRepairTicketRepository _ticketRepository;

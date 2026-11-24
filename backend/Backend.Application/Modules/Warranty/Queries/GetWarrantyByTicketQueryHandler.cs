@@ -2,7 +2,10 @@ using MediatR;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Warranty.DTOs;
 using RepairShop.Domain.Common;
+
+namespace RepairShop.Application.Modules.Warranty.Queries;
 
 public class GetWarrantyByTicketQueryHandler : IRequestHandler<GetWarrantyByTicketQuery, WarrantyResponse>
 {
@@ -27,6 +30,10 @@ public class GetWarrantyByTicketQueryHandler : IRequestHandler<GetWarrantyByTick
         {
             var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
             TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer);
+        }
+        else if (_currentUser.Role == Roles.Technician)
+        {
+            TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
         }
 
         var warranty = ticket.Warranty

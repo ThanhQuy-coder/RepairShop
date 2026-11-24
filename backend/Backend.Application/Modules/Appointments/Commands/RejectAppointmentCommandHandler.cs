@@ -6,6 +6,8 @@ using RepairShop.Application.Modules.Appointments.Mappings;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
 
+namespace RepairShop.Application.Modules.Appointments.Commands;
+
 public class RejectAppointmentCommandHandler : IRequestHandler<RejectAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _repo;
@@ -28,6 +30,7 @@ public class RejectAppointmentCommandHandler : IRequestHandler<RejectAppointment
         var rejectionReason = request.RejectionReason ?? throw new DomainException("Lý do từ chối không được để trống.");
         appointment.Reject(_currentUser.UserId!.Value, rejectionReason);
         _repo.Update(appointment);
+        await _repo.SaveChangesAsync();
 
         if (appointment.CustomerId is not null)
         {
@@ -39,7 +42,6 @@ public class RejectAppointmentCommandHandler : IRequestHandler<RejectAppointment
                     "Appointment", appointment.Id);
         }
 
-        await _repo.SaveChangesAsync();
         return appointment.ToResponse();
     }
 }

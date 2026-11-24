@@ -32,6 +32,7 @@ public class MarkNoShowAppointmentCommandHandler : IRequestHandler<MarkNoShowApp
 
         appointment.MarkNoShow();
         _repo.Update(appointment);
+        await _repo.SaveChangesAsync();
 
         if (appointment.CustomerId is not null)
         {
@@ -43,7 +44,6 @@ public class MarkNoShowAppointmentCommandHandler : IRequestHandler<MarkNoShowApp
                     "Appointment", appointment.Id);
         }
 
-        await _repo.SaveChangesAsync();
         return appointment.ToResponse();
     }
 }

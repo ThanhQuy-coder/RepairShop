@@ -1,0 +1,314 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
+using Moq;
+using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.AIAdvisory.Commands.GetAIAdvice;
+using RepairShop.Application.Modules.AIAdvisory.Validators;
+using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Queries;
+using RepairShop.Application.Modules.Billing.Commands;
+using RepairShop.Application.Modules.Billing.Validators;
+using RepairShop.Application.Modules.Customers.Commands;
+using RepairShop.Application.Modules.Customers.Validators;
+using RepairShop.Application.Modules.Inventory.Commands;
+using RepairShop.Application.Modules.Inventory.Validators;
+using RepairShop.Application.Modules.Quotes.Commands;
+using RepairShop.Application.Modules.Quotes.Queries;
+using RepairShop.Application.Modules.Tickets.Commands;
+using RepairShop.Application.Modules.Tickets.Queries;
+using RepairShop.Application.Modules.Warranty.Queries;
+using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Enums;
+using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Enums;
+using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Enums;
+using RepairShop.Infrastructure.Identity;
+
+namespace RepairShop.UnitTests.Application.Handlers;
+
+public class Phase0IssFixesTests
+{
+    private static RepairStatus Status(int id, string code) => new(id, code, code, id);
+
+    private static RepairTicket CreateDiagnosingTicket(Guid staffId, Guid techId)
+    {
+        var ticket = new RepairTicket(
+            "REP-20261125-0001",
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            staffId,
+            "Lỗi màn hình",
+            Status(1, RepairStatusCodes.CheckedIn));
+        ticket.AssignTechnician(techId, Status(2, RepairStatusCodes.Assigned), staffId);
+        ticket.StartDiagnosis(Status(3, RepairStatusCodes.Diagnosing), techId);
+        ticket.SubmitDiagnosis("Vỡ màn hình", "Va đập", "Thay màn hình", null);
+        return ticket;
+    }
+
+    [Fact]
+    public async Task ISS001_UpdateCustomer_UpdatesProfile_AndValidatesPhoneUniqueness()
+    {
+        var repo = new Mock<ICustomerRepository>();
+        var customer = new Customer("Nguyễn Văn A", "0901111111", "a@test.com", "Hà Nội");
+        var otherCustomer = new Customer("Nguyễn Văn B", "0902222222");
+
+        repo.Setup(r => r.GetByIdAsync(customer.Id)).ReturnsAsync(customer);
+        repo.Setup(r => r.GetByPhoneAsync("0903333333")).ReturnsAsync((Customer?)null);
+        repo.Setup(r => r.GetByPhoneAsync("0902222222")).ReturnsAsync(otherCustomer);
+
+        var handler = new UpdateCustomerCommandHandler(repo.Object);
+
+        var updated = await handler.Handle(
+            new UpdateCustomerCommand(customer.Id, "Nguyễn Văn A Mới", "0903333333", "new@test.com", "TP.HCM"),
+            CancellationToken.None);
+
+        Assert.Equal("Nguyễn Văn A Mới", updated.FullName);
+        Assert.Equal("0903333333", updated.Phone);
+        Assert.Equal("new@test.com", updated.Email);
+        Assert.Equal("TP.HCM", updated.Address);
+        repo.Verify(r => r.Update(customer), Times.Once);
+        repo.Verify(r => r.SaveChangesAsync(), Times.Once);
+
+        await Assert.ThrowsAsync<DomainException>(() => handler.Handle(
+            new UpdateCustomerCommand(customer.Id, "A", "0902222222", null, null),
+            CancellationToken.None));
+
+        await Assert.ThrowsAsync<NotFoundException>(() => handler.Handle(
+            new UpdateCustomerCommand(Guid.NewGuid(), "A", "0909999999", null, null),
+            CancellationToken.None));
+    }
+
+    [Fact]
+    public void ISS001_UpdateCustomerValidator_EnforcesRequiredFields()
+    {
+        var validator = new UpdateCustomerCommandValidator();
+
+        Assert.True(validator.Validate(
+            new UpdateCustomerCommand(Guid.NewGuid(), "Trần B", "0901234567", "b@test.com", "Đà Nẵng")).IsValid);
+        Assert.False(validator.Validate(
+            new UpdateCustomerCommand(Guid.Empty, "Trần B", "0901234567", null, null)).IsValid);
+        Assert.False(validator.Validate(
+            new UpdateCustomerCommand(Guid.NewGuid(), "", "0901234567", null, null)).IsValid);
+        Assert.False(validator.Validate(
+            new UpdateCustomerCommand(Guid.NewGuid(), "Trần B", "0901234567", "not-an-email", null)).IsValid);
+    }
+
+    [Fact]
+    public async Task ISS002_CreateQuote_TracksStatusHistoryOnlyForFirstQuote_NotRequote()
+    {
+        var staffId = Guid.NewGuid();
+        var techId = Guid.NewGuid();
+        var part = new Part("Màn hình OLED", "SCR-001", 500000m, 900000m, "Screen", "Phone", "cái", 2);
+
+        var ticketRepo = new Mock<IRepairTicketRepository>();
+        var quoteRepo = new Mock<IQuoteRepository>();
+        var statusRepo = new Mock<IRepairStatusRepository>();
+        var currentUser = new Mock<ICurrentUserService>();
+        var customerRepo = new Mock<ICustomerRepository>();
+        var serviceRepo = new Mock<IServiceRepository>();
+        var partRepo = new Mock<IPartRepository>();
+        var notificationService = new Mock<INotificationService>();
+        var logger = new Mock<ILogger<CreateQuoteCommandHandler>>();
+
+        currentUser.Setup(u => u.UserId).Returns(staffId);
+        statusRepo.Setup(s => s.GetByCodeAsync(RepairStatusCodes.WaitingApproval))
+            .ReturnsAsync(Status(4, RepairStatusCodes.WaitingApproval));
+        partRepo.Setup(p => p.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>()))
+            .ReturnsAsync(new List<Part> { part });
+
+        var handler = new CreateQuoteCommandHandler(
+            ticketRepo.Object,
+            quoteRepo.Object,
+            statusRepo.Object,
+            currentUser.Object,
+            customerRepo.Object,
+            serviceRepo.Object,
+            partRepo.Object,
+            notificationService.Object,
+            logger.Object);
+
+        // 1. First quote -> tracks new status history once
+        var firstTicket = CreateDiagnosingTicket(staffId, techId);
+        ticketRepo.Setup(r => r.GetByIdAsync(firstTicket.Id)).ReturnsAsync(firstTicket);
+
+        await handler.Handle(
+            new CreateQuoteCommand(firstTicket.Id, "Báo giá lần 1", [new QuoteItemInput("Part", 1, part.Id, null)]),
+            CancellationToken.None);
+
+        ticketRepo.Verify(r => r.TrackNewStatusHistory(It.IsAny<RepairTicketStatusHistory>()), Times.Once);
+
+        // 2. Requote -> must NOT track existing status history again
+        ticketRepo.Invocations.Clear();
+        var requoteTicket = CreateDiagnosingTicket(staffId, techId);
+        var rejectedQuote = new Quote(requoteTicket.Id, "Báo giá cũ", staffId);
+        rejectedQuote.AddItem(QuoteItemType.Part, part.Name, 1, part.UnitPrice, partId: part.Id);
+        rejectedQuote.Reject("Giá cao");
+        requoteTicket.AttachQuote(rejectedQuote);
+        ticketRepo.Setup(r => r.GetByIdAsync(requoteTicket.Id)).ReturnsAsync(requoteTicket);
+
+        var requoteRes = await handler.Handle(
+            new CreateQuoteCommand(requoteTicket.Id, "Báo giá lần 2", [new QuoteItemInput("Part", 1, part.Id, null)]),
+            CancellationToken.None);
+
+        Assert.Equal(2, requoteRes.Version);
+        Assert.Equal(QuoteStatus.NeedsRequote, rejectedQuote.Status);
+        ticketRepo.Verify(r => r.TrackNewStatusHistory(It.IsAny<RepairTicketStatusHistory>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ISS006_CreateInvoiceValidatorAndHandler_RejectInvalidPaymentMethodWithDomainException()
+    {
+        var validator = new CreateInvoiceCommandValidator();
+        Assert.True(validator.Validate(new CreateInvoiceCommand(Guid.NewGuid(), "Cash")).IsValid);
+        Assert.True(validator.Validate(new CreateInvoiceCommand(Guid.NewGuid(), "transfer")).IsValid);
+        Assert.False(validator.Validate(new CreateInvoiceCommand(Guid.NewGuid(), "Crypto")).IsValid);
+        Assert.False(validator.Validate(new CreateInvoiceCommand(Guid.Empty, "Cash")).IsValid);
+
+        var staffId = Guid.NewGuid();
+        var techId = Guid.NewGuid();
+        var ticket = CreateDiagnosingTicket(staffId, techId);
+        var quote = new Quote(ticket.Id, "Báo giá", staffId);
+        quote.AddItem(QuoteItemType.Service, "Thay pin", 1, 300000m, serviceId: Guid.NewGuid());
+        quote.Approve();
+        ticket.AttachQuote(quote);
+
+        var ticketRepo = new Mock<IRepairTicketRepository>();
+        var currentUser = new Mock<ICurrentUserService>();
+        currentUser.Setup(u => u.UserId).Returns(staffId);
+        ticketRepo.Setup(r => r.GetByIdAsync(ticket.Id)).ReturnsAsync(ticket);
+
+        var handler = new CreateInvoiceCommandHandler(ticketRepo.Object, currentUser.Object);
+
+        await Assert.ThrowsAsync<DomainException>(
+            () => handler.Handle(new CreateInvoiceCommand(ticket.Id, "InvalidMethod"), CancellationToken.None));
+    }
+
+    [Fact]
+    public void ISS009_CurrentUserService_ReadsJwtEmailClaimWithFallback()
+    {
+        var httpAccessor = new Mock<IHttpContextAccessor>();
+
+        var jwtContext = new Mock<HttpContext>();
+        jwtContext.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(JwtRegisteredClaimNames.Email, "jwt@repairshop.vn"),
+        ])));
+        httpAccessor.Setup(a => a.HttpContext).Returns(jwtContext.Object);
+
+        var service = new CurrentUserService(httpAccessor.Object);
+        Assert.Equal("jwt@repairshop.vn", service.Email);
+
+        var fallbackContext = new Mock<HttpContext>();
+        fallbackContext.Setup(c => c.User).Returns(new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.Email, "legacy@repairshop.vn"),
+        ])));
+        httpAccessor.Setup(a => a.HttpContext).Returns(fallbackContext.Object);
+
+        Assert.Equal("legacy@repairshop.vn", service.Email);
+    }
+
+    [Fact]
+    public async Task ISS010_AppointmentDetailAndLookupHandlers_PreserveTypeAndParentTicketId()
+    {
+        var parentTicketId = Guid.NewGuid();
+        var appointmentId = Guid.NewGuid();
+        var dto = new AppointmentDetailResponse(
+            appointmentId,
+            "Khách BH",
+            "0901234567",
+            "Phone",
+            "Apple",
+            "iPhone 15",
+            "SN123",
+            "Bảo hành loa rè",
+            DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2)),
+            Guid.NewGuid(),
+            new TimeOnly(9, 0),
+            new TimeOnly(10, 0),
+            "Pending",
+            null,
+            DateTime.UtcNow,
+            "WarrantyRevisit",
+            parentTicketId);
+
+        var repo = new Mock<IAppointmentRepository>();
+        repo.Setup(r => r.GetDetailByIdAsync(appointmentId)).ReturnsAsync(dto);
+        repo.Setup(r => r.GetByLookupAsync(It.IsAny<string>(), "0901234567")).ReturnsAsync(dto);
+
+        var detailRes = await new GetAppointmentDetailQueryHandler(repo.Object)
+            .Handle(new GetAppointmentDetailQuery(appointmentId), CancellationToken.None);
+        var lookupRes = await new LookupAppointmentQueryHandler(repo.Object)
+            .Handle(new LookupAppointmentQuery("123456", "0901234567"), CancellationToken.None);
+
+        Assert.Equal("WarrantyRevisit", detailRes.Type);
+        Assert.Equal(parentTicketId, detailRes.ParentTicketId);
+        Assert.Equal("WarrantyRevisit", lookupRes.Type);
+        Assert.Equal(parentTicketId, lookupRes.ParentTicketId);
+    }
+
+    [Fact]
+    public async Task ISS013_TechnicianNotAssignedToTicket_IsForbiddenFromQuotesWarrantyAndImages()
+    {
+        var staffId = Guid.NewGuid();
+        var assignedTechId = Guid.NewGuid();
+        var otherTechId = Guid.NewGuid();
+        var ticket = CreateDiagnosingTicket(staffId, assignedTechId);
+
+        var ticketRepo = new Mock<IRepairTicketRepository>();
+        ticketRepo.Setup(r => r.GetByIdAsync(ticket.Id)).ReturnsAsync(ticket);
+
+        var customerRepo = new Mock<ICustomerRepository>();
+        var currentUser = new Mock<ICurrentUserService>();
+        currentUser.Setup(u => u.UserId).Returns(otherTechId);
+        currentUser.Setup(u => u.Role).Returns(Roles.Technician);
+
+        var fileStorage = new Mock<IFileStorageService>();
+        var logger = new Mock<ILogger<UploadTicketImageCommandHandler>>();
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            new GetTicketQuotesQueryHandler(ticketRepo.Object, customerRepo.Object, currentUser.Object)
+                .Handle(new GetTicketQuotesQuery(ticket.Id), CancellationToken.None));
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            new GetWarrantyByTicketQueryHandler(ticketRepo.Object, customerRepo.Object, currentUser.Object)
+                .Handle(new GetWarrantyByTicketQuery(ticket.Id), CancellationToken.None));
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            new GetTicketImagesQueryHandler(ticketRepo.Object, currentUser.Object)
+                .Handle(new GetTicketImagesQuery(ticket.Id), CancellationToken.None));
+
+        await Assert.ThrowsAsync<ForbiddenException>(() =>
+            new UploadTicketImageCommandHandler(ticketRepo.Object, fileStorage.Object, currentUser.Object, logger.Object)
+                .Handle(new UploadTicketImageCommand(ticket.Id, Stream.Null, "a.jpg", ImageType.BeforeRepair, null),
+                    CancellationToken.None));
+    }
+
+    [Theory]
+    [InlineData("Phone", true)]
+    [InlineData("Laptop", true)]
+    [InlineData("Electronics", true)]
+    [InlineData("Tablet", true)]
+    [InlineData("Smartwatch", true)]
+    [InlineData("Printer", false)]
+    public void ISS016_PartAndAiValidators_AcceptAllFiveDeviceTypes(string deviceType, bool expectedValid)
+    {
+        var partValidator = new CreatePartCommandValidator();
+        var aiValidator = new GetAIAdviceCommandValidator();
+
+        var partRes = partValidator.Validate(
+            new CreatePartCommand("Pin", "SKU-99", 100, 200, null, deviceType, "cái", 0));
+        var aiRes = aiValidator.Validate(
+            new GetAIAdviceCommand(deviceType, "Apple", "Device", "Không lên nguồn"));
+
+        Assert.Equal(expectedValid, partRes.IsValid);
+        Assert.Equal(expectedValid, aiRes.IsValid);
+    }
+}

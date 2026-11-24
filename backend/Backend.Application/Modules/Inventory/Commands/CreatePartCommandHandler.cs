@@ -1,5 +1,6 @@
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Inventory.DTOs;
+using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Inventory;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -24,7 +25,7 @@ public class CreatePartCommandHandler : IRequestHandler<CreatePartCommand, PartD
     {
         var existing = await _partRepository.GetBySkuAsync(request.Sku);
         if (existing is not null)
-            throw new InvalidOperationException($"Linh kiện với SKU '{request.Sku}' đã tồn tại.");
+            throw new DomainException($"Linh kiện với SKU '{request.Sku}' đã tồn tại.");
 
         var part = new Part(request.Name, request.Sku, request.CostPrice, request.UnitPrice,
             request.Category, request.CompatibleDeviceType, request.Unit, request.MinStockThreshold);

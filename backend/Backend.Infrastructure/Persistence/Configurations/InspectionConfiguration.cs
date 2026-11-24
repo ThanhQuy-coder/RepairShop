@@ -1,19 +1,8 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RepairShop.Domain.Modules.Inspections;
 
-public sealed class InspectionTemplateConfiguration : IEntityTypeConfiguration<InspectionTemplate>
-{
-    public void Configure(EntityTypeBuilder<InspectionTemplate> builder)
-    {
-        builder.ToTable("InspectionTemplates");
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Name).HasMaxLength(255).IsRequired();
-        builder.Property(x => x.DeviceType).HasConversion<string>().HasMaxLength(30);
-        builder.Property(x => x.InspectionType).HasConversion<string>().HasMaxLength(30);
-        builder.HasIndex(x => new { x.DeviceType, x.InspectionType, x.SortOrder });
-    }
-}
+namespace RepairShop.Infrastructure.Persistence.Configurations;
 
 public sealed class InspectionResultConfiguration : IEntityTypeConfiguration<InspectionResult>
 {

@@ -30,6 +30,16 @@ public class RefreshTokenService : IRefreshTokenService
         return await CreateAsync(user, cancellationToken);
     }
 
+    public async Task<string> IssueRefreshTokenAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var raw = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        _db.Set<Domain.Modules.Identity.RefreshToken>().Add(
+            new Domain.Modules.Identity.RefreshToken(userId, Hash(raw),
+                DateTime.UtcNow.AddDays(_settings.RefreshTokenExpiryDays)));
+        await _db.SaveChangesAsync(cancellationToken);
+        return raw;
+    }
+
     public async Task<(AuthResponse Response, string RefreshToken)> RotateAsync(
         string refreshToken, CancellationToken cancellationToken = default)
     {

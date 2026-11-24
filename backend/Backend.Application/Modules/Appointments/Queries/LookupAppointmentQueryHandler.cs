@@ -32,6 +32,8 @@ public sealed class LookupAppointmentQueryHandler(IAppointmentRepository reposit
             appointment.SlotEnd,
             appointment.Status.ToString(),
             appointment.RejectionReason,
-            appointment.CreatedAt);
+            appointment.CreatedAt,
+            appointment.Type,
+            appointment.ParentTicketId);
     }
 }

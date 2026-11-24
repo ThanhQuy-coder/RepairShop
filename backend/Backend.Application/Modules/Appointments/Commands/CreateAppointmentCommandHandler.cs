@@ -83,13 +83,12 @@ public class CreateAppointmentCommandHandler : IRequestHandler<CreateAppointment
 
             await _appointmentRepo.AddAsync(appointment);
 
-            // 8. Tạo Notification cho Receptionist — cùng transaction, cùng sống/chết với Appointment
-            await _notificationService.CreateForRoleAsync("Receptionist", NotificationTypes.AppointmentCreated,
-                "Lịch hẹn mới", $"{request.FullName} vừa đặt lịch ngày {request.AppointmentDate:dd/MM/yyyy}.",
-                "Appointment", appointment.Id);
-
             await _appointmentRepo.SaveChangesAsync();
         }, cancellationToken);
+
+        await _notificationService.CreateForRoleAsync("Receptionist", NotificationTypes.AppointmentCreated,
+            "Lịch hẹn mới", $"{request.FullName} vừa đặt lịch ngày {request.AppointmentDate:dd/MM/yyyy}.",
+            "Appointment", appointment!.Id);
 
         _logger.LogInformation("Tạo Appointment {AppointmentId} cho {FullName} ngày {Date}, slot {SlotId}",
             appointment!.Id, appointment.FullName, appointment.AppointmentDate, request.TimeSlotId);

@@ -32,6 +32,8 @@ public sealed class GetAppointmentDetailQueryHandler : IRequestHandler<GetAppoin
             appointment.SlotEnd,
             appointment.Status.ToString(),
             appointment.RejectionReason,
-            appointment.CreatedAt);
+            appointment.CreatedAt,
+            appointment.Type,
+            appointment.ParentTicketId);
     }
 }

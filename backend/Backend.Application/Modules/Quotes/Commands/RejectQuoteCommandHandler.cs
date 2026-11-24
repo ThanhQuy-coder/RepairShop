@@ -4,6 +4,9 @@ using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Quotes;
+using RepairShop.Application.Modules.Quotes.DTOs;
+
+namespace RepairShop.Application.Modules.Quotes.Commands;
 
 public class RejectQuoteCommandHandler : IRequestHandler<RejectQuoteCommand, QuoteResponse>
 {

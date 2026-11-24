@@ -21,13 +21,14 @@ public class GetInventoryDashboardQueryHandler : IRequestHandler<GetInventoryDas
     public async Task<InventoryDashboardResponse> Handle(GetInventoryDashboardQuery request, CancellationToken cancellationToken)
     {
         var (parts, total) = await _partRepository.SearchAsync(null, null, 1, 1000);
+        var inventories = await _inventoryRepository.GetByPartIdsAsync(parts.Select(p => p.Id), cancellationToken);
 
         var lowStock = 0;
         var outOfStock = 0;
 
         foreach (var part in parts)
         {
-            var inventory = await _inventoryRepository.GetByPartIdAsync(part.Id);
+            inventories.TryGetValue(part.Id, out var inventory);
             var quantity = inventory?.QuantityOnHand ?? 0;
 
             if (quantity == 0)

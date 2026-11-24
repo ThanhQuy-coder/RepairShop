@@ -5,6 +5,7 @@ using RepairShop.Domain.Modules.Billing;
 using RepairShop.Domain.Modules.Warranty;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Modules.Reviews;
+using RepairShop.Domain.Modules.Tickets.Enums;
 
 namespace RepairShop.Infrastructure.Persistence.Repositories;
 
@@ -172,7 +173,9 @@ public class RepairTicketRepository : IRepairTicketRepository
         if (ids.Count == 0) return new HashSet<Guid>();
 
         var result = await _context.RepairTickets
-            .Where(t => ids.Contains(t.DeviceId))
+            .Where(t => ids.Contains(t.DeviceId)
+                && t.Status.Code != RepairStatusCodes.Delivered
+                && t.Status.Code != RepairStatusCodes.ClosedRejected)
             .Select(t => t.DeviceId)
             .Distinct()
             .ToListAsync(cancellationToken);

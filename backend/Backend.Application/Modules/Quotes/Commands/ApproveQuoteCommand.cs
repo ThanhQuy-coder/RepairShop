@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using MediatR;
 

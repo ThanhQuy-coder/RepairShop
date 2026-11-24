@@ -5,6 +5,7 @@ using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
 using RepairShop.Application.Modules.Appointments.Mappings;
+using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Appointments;
 using RepairShop.Domain.Modules.Appointments.Enums;
 
@@ -30,7 +31,7 @@ public class CancelAppointmentCommandHandler : IRequestHandler<CancelAppointment
             ?? throw new NotFoundException("Lịch hẹn", request.Id);
 
         if (appointment.Status is AppointmentStatus.Cancelled)
-            throw new Exception("Không thể huỷ lịch hẹn ở trạng thái này.");
+            throw new DomainException("Không thể huỷ lịch hẹn ở trạng thái này.");
 
         await EnsureCanCancel(appointment, request);
         appointment.Cancel();

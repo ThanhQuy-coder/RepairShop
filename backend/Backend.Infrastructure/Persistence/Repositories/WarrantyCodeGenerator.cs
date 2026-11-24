@@ -1,5 +1,8 @@
+﻿using RepairShop.Application.Common.Interfaces;
 using RepairShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+
+namespace RepairShop.Infrastructure.Persistence.Repositories;
 
 public class WarrantyCodeGenerator : IWarrantyCodeGenerator
 {

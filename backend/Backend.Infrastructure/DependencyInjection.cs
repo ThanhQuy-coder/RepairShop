@@ -24,7 +24,8 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        bool isDevelopment = false)
     {
         var connectionString = configuration.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException(
@@ -35,12 +36,13 @@ public static class DependencyInjection
                 options.UseNpgsql(connectionString, npgsqlOptions =>
                     npgsqlOptions.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName));
 
-                options.EnableDetailedErrors();
-
-                options.EnableSensitiveDataLogging();
-
-                options.LogTo(
-                    Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information);
+                if (isDevelopment)
+                {
+                    options.EnableDetailedErrors();
+                    options.EnableSensitiveDataLogging();
+                    options.LogTo(
+                        Console.WriteLine, Microsoft.Extensions.Logging.LogLevel.Information);
+                }
             }
         );
 
@@ -53,7 +55,6 @@ public static class DependencyInjection
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
-        services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<ICurrentUserService, CurrentUserService>();
         services.AddScoped<IBrandRepository, BrandRepository>();
         services.AddScoped<IDeviceModelRepository, DeviceModelRepository>();

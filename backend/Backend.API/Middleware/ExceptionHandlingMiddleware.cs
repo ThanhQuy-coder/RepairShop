@@ -126,6 +126,7 @@ public class ExceptionHandlingMiddleware
                 new ApiErrorResponse { Message = activeTicketEx.Message }),
 
             ForbiddenException forbiddenEx => (HttpStatusCode.Forbidden, new ApiErrorResponse { Message = forbiddenEx.Message }),
+            UnauthorizedAccessException unauthorizedEx => (HttpStatusCode.Unauthorized, new ApiErrorResponse { Message = unauthorizedEx.Message }),
             _ => (
                 HttpStatusCode.InternalServerError,
                 new ApiErrorResponse { Message = "Đã xảy ra lỗi hệ thống, vui lòng thử lại sau." })

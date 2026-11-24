@@ -1,8 +1,10 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RepairShop.Application.Modules.Quotes.Commands;
 using RepairShop.Domain.Common;
+
+namespace RepairShop.API.Controllers;
 
 [ApiController]
 [Route("api/quotes")]

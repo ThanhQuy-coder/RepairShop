@@ -1,4 +1,5 @@
 using RepairShop.Application.Modules.Inventory.Commands;
+using RepairShop.Domain.Common.Enums;
 using FluentValidation;
 
 namespace RepairShop.Application.Modules.Inventory.Validators;
@@ -14,8 +15,8 @@ public class CreatePartCommandValidator : AbstractValidator<CreatePartCommand>
         RuleFor(x => x.MinStockThreshold).GreaterThanOrEqualTo(0);
         RuleFor(x => x.Category).MaximumLength(100);
         RuleFor(x => x.CompatibleDeviceType)
-            .Must(t => t == null || new[] { "Phone", "Laptop", "Electronics" }.Contains(t))
-            .WithMessage("CompatibleDeviceType phải là Phone, Laptop, Electronics hoặc để trống (dùng chung).");
+            .Must(t => t == null || Enum.TryParse<DeviceType>(t, ignoreCase: true, out _))
+            .WithMessage($"CompatibleDeviceType phải là một trong các giá trị: {string.Join(", ", Enum.GetNames<DeviceType>())} hoặc để trống (dùng chung).");
     }
 }
 

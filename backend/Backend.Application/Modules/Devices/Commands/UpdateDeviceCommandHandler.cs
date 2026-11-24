@@ -22,7 +22,7 @@ public class UpdateDeviceCommandHandler : IRequestHandler<UpdateDeviceCommand, D
     public async Task<DeviceResponse> Handle(UpdateDeviceCommand request, CancellationToken cancellationToken)
     {
         var device = await _deviceRepository.GetByIdAsync(request.Id)
-            ?? throw new KeyNotFoundException($"Không tìm thấy thiết bị với Id '{request.Id}'.");
+            ?? throw new NotFoundException("Thiết bị", request.Id);
 
         var brandName = request.Brand;
         var modelName = request.Model;

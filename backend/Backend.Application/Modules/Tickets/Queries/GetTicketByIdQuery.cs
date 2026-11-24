@@ -5,6 +5,8 @@ using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
 
+namespace RepairShop.Application.Modules.Tickets.Queries;
+
 public record GetTicketByIdQuery(Guid TicketId) : IRequest<TicketResponse>;
 
 public class GetTicketByIdQueryHandler : IRequestHandler<GetTicketByIdQuery, TicketResponse>

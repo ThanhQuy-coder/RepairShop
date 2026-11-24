@@ -39,3 +39,6 @@ __pycache__/
 .env
 
 local-docs/
+
+Decision*.md
+backend/docs/architecture/report/

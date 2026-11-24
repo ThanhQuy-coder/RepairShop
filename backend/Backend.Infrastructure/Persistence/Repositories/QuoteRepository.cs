@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using RepairShop.Application.Common.Interfaces;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Infrastructure.Persistence;
+
+namespace RepairShop.Infrastructure.Persistence.Repositories;
 
 public class QuoteRepository : IQuoteRepository
 {

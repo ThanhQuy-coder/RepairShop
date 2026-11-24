@@ -27,10 +27,10 @@ public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, D
     public async Task<DeviceResponse> Handle(CreateDeviceCommand request, CancellationToken cancellationToken)
     {
         _ = await _customerRepository.GetByIdAsync(request.CustomerId)
-            ?? throw new KeyNotFoundException($"Không tìm thấy khách hàng với Id '{request.CustomerId}'.");
+            ?? throw new NotFoundException("Khách hàng", request.CustomerId);
 
         if (!Enum.TryParse<DeviceType>(request.DeviceType, true, out var deviceType))
-            throw new ArgumentException($"DeviceType '{request.DeviceType}' không hợp lệ.");
+            throw new DomainException($"DeviceType '{request.DeviceType}' không hợp lệ.");
 
         var brandName = request.Brand;
         var modelName = request.Model;

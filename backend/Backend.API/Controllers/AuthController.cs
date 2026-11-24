@@ -45,18 +45,18 @@ public class AuthController : ControllerBase
     public async Task<IActionResult> Register(RegisterCommand command)
     {
         var result = await _mediator.Send(command);
-        var session = await _refreshTokens.IssueAsync(result.Email);
-        SetRefreshCookie(session.RefreshToken, DateTimeOffset.UtcNow.AddDays(30));
-        return Ok(session.Response);
+        var refreshToken = await _refreshTokens.IssueRefreshTokenAsync(result.userId);
+        SetRefreshCookie(refreshToken, DateTimeOffset.UtcNow.AddDays(30));
+        return Ok(result);
     }
 
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginCommand command)
     {
         var result = await _mediator.Send(command);
-        var session = await _refreshTokens.IssueAsync(result.Email);
-        SetRefreshCookie(session.RefreshToken, DateTimeOffset.UtcNow.AddDays(30));
-        return Ok(session.Response);
+        var refreshToken = await _refreshTokens.IssueRefreshTokenAsync(result.userId);
+        SetRefreshCookie(refreshToken, DateTimeOffset.UtcNow.AddDays(30));
+        return Ok(result);
     }
 
     [HttpPost("refresh-token")]

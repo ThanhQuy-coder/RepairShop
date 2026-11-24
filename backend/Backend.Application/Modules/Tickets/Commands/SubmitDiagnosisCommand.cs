@@ -1,10 +1,13 @@
-using MediatR;
+﻿using MediatR;
+using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
-using System.Collections.Generic;
+using RepairShop.Domain.Common.Exceptions;
+
+namespace RepairShop.Application.Modules.Tickets.Commands;
 
 public record SubmitDiagnosisCommand(
     Guid TicketId,
@@ -54,7 +57,7 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         var ticket = await _ticketRepository.GetByIdAsync(request.TicketId)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
 
-        RepairShop.Application.Common.Authorization.TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
+        TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
 
         if (ticket.Status.Code == RepairStatusCodes.Assigned)
         {
@@ -64,7 +67,7 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         }
 
         var diagnosisResult = await BuildDiagnosisResultAsync(request, ticket.Device.DeviceType);
-        var requiredPartsNote = await BuildRequiredPartsNoteAsync(request.RequiredPartIds);
+        var requiredPartsNote = await BuildRequiredPartsNoteAsync(request.RequiredPartIds, cancellationToken);
         var recommendedRepair = await BuildRecommendedRepairAsync(request.RecommendedServiceIds);
 
         // Không đổi trạng thái — chỉ ghi dữ liệu, nên KHÔNG tạo StatusHistory, không cần TrackNewX
@@ -94,7 +97,7 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         var symptoms = await _symptomRepository.GetByIdsAsync(ids);
         if (symptoms.Count != ids.Distinct().Count() ||
             symptoms.Any(s => !s.IsActive || s.DeviceType != deviceType))
-            throw new InvalidOperationException("Danh sách triệu chứng chẩn đoán không hợp lệ.");
+            throw new DomainException("Danh sách triệu chứng chẩn đoán không hợp lệ.");
 
         var values = symptoms.OrderBy(s => s.SortOrder).Select(s => s.Name).ToList();
         if (!string.IsNullOrWhiteSpace(request.DiagnosisResultOther))
@@ -102,22 +105,25 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         if (values.Count == 0 && !string.IsNullOrWhiteSpace(request.DiagnosisResult))
             values.Add(request.DiagnosisResult.Trim());
         if (values.Count == 0)
-            throw new InvalidOperationException("Vui lòng chọn ít nhất một triệu chứng hoặc nhập nội dung khác.");
+            throw new DomainException("Vui lòng chọn ít nhất một triệu chứng hoặc nhập nội dung khác.");
         return string.Join("; ", values);
     }
 
-    private async Task<string?> BuildRequiredPartsNoteAsync(IReadOnlyList<Guid>? ids)
+    private async Task<string?> BuildRequiredPartsNoteAsync(
+        IReadOnlyList<Guid>? ids, CancellationToken cancellationToken)
     {
         if (ids is null || ids.Count == 0) return null;
         var parts = await _partRepository.GetByIdsAsync(ids);
         if (parts.Count != ids.Distinct().Count() || parts.Any(p => !p.IsActive))
-            throw new InvalidOperationException("Danh sách linh kiện không hợp lệ.");
+            throw new DomainException("Danh sách linh kiện không hợp lệ.");
+
+        var inventories = await _inventoryRepository.GetByPartIdsAsync(
+            parts.Select(p => p.Id), cancellationToken);
 
         foreach (var part in parts)
         {
-            var inventory = await _inventoryRepository.GetByPartIdAsync(part.Id);
-            if (inventory is null || inventory.QuantityOnHand <= 0)
-                throw new InvalidOperationException($"Linh kiện '{part.Name}' hiện không còn tồn kho.");
+            if (!inventories.TryGetValue(part.Id, out var inventory) || inventory.QuantityOnHand <= 0)
+                throw new DomainException($"Linh kiện '{part.Name}' hiện không còn tồn kho.");
         }
 
         return string.Join("; ", parts.OrderBy(p => p.Name).Select(p => $"{p.Name} ({p.Sku})"));
@@ -128,7 +134,7 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         if (ids is null || ids.Count == 0) return null;
         var services = await _serviceRepository.GetByIdsAsync(ids);
         if (services.Count != ids.Distinct().Count() || services.Any(s => !s.IsActive))
-            throw new InvalidOperationException("Danh sách dịch vụ sửa chữa không hợp lệ.");
+            throw new DomainException("Danh sách dịch vụ sửa chữa không hợp lệ.");
         return string.Join("; ", services.OrderBy(s => s.Name).Select(s => s.Name));
     }
 }

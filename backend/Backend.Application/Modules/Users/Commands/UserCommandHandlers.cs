@@ -4,6 +4,7 @@ using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Users.DTOs;
 using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Exceptions;
 
 namespace RepairShop.Application.Modules.Users.Commands;
 
@@ -42,7 +43,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserL
 
         if (!string.IsNullOrWhiteSpace(request.Phone) &&
             await _userRepository.GetByPhoneAsync(request.Phone) is not null)
-            throw new InvalidOperationException("Số điện thoại đã được sử dụng.");
+            throw new DomainException("Số điện thoại đã được sử dụng.");
 
         var role = await _roleRepository.GetByNameAsync(request.Role)
             ?? throw new NotFoundException("Vai trò", request.Role);

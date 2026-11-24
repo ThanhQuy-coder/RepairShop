@@ -1,6 +1,7 @@
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Domain.Common;
 using MediatR;
 using Microsoft.Extensions.Logging;

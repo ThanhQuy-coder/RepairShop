@@ -2,6 +2,7 @@ using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Identity.DTOs;
 using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Identity;
 using MediatR;
 
@@ -48,7 +49,7 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthRespo
             if (customer is not null)
             {
                 if (customer.UserId is not null)
-                    throw new InvalidOperationException(
+                    throw new DomainException(
                         "Số điện thoại này đã được liên kết với một tài khoản Customer khác.");
 
                 customer.LinkUser(user.Id);

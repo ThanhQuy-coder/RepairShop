@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RepairShop.Domain.Modules.Quotes;
 
+namespace RepairShop.Infrastructure.Persistence.Configurations;
+
 public class QuoteItemConfiguration : IEntityTypeConfiguration<QuoteItem>
 {
     public void Configure(EntityTypeBuilder<QuoteItem> builder)

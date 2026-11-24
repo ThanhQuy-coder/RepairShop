@@ -2,7 +2,10 @@ using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Common.Authorization;
+using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
+
+namespace RepairShop.Application.Modules.Tickets.Queries;
 
 public class GetTicketStatusHistoryQueryHandler : IRequestHandler<GetTicketStatusHistoryQuery, List<StatusHistoryResponse>>
 {

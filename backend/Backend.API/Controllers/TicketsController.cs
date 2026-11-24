@@ -8,7 +8,12 @@ using RepairShop.Domain.Common;
 using RepairShop.Application.Modules.Tickets.Queries;
 using RepairShop.Application.Modules.Warranty.Commands;
 using RepairShop.Application.Modules.Reviews.Commands;
+using RepairShop.Application.Modules.Billing.Commands;
 using RepairShop.Application.Modules.Inspections;
+using RepairShop.Application.Modules.Inventory.Commands;
+using RepairShop.Application.Modules.Quotes.Commands;
+using RepairShop.Application.Modules.Quotes.Queries;
+using RepairShop.Application.Modules.Warranty.Queries;
 using RepairShop.Domain.Modules.Inspections;
 
 namespace RepairShop.API.Controllers;

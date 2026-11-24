@@ -3,7 +3,10 @@ using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Quotes;
+using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Domain.Common;
+
+namespace RepairShop.Application.Modules.Quotes.Queries;
 
 public record GetTicketQuotesQuery(Guid TicketId) : IRequest<List<QuoteResponse>>;
 
@@ -29,7 +32,11 @@ public class GetTicketQuotesQueryHandler : IRequestHandler<GetTicketQuotesQuery,
         if (_currentUser.Role == Roles.Customer)
         {
             var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer); // <- bổ sung mới ở task này
+            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer);
+        }
+        else if (_currentUser.Role == Roles.Technician)
+        {
+            TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
         }
 
         return ticket.Quotes.Select(QuoteMapper.ToResponse).ToList();

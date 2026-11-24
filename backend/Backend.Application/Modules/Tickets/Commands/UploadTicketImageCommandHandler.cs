@@ -1,3 +1,4 @@
+using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using MediatR;
@@ -28,6 +29,8 @@ public class UploadTicketImageCommandHandler : IRequestHandler<UploadTicketImage
     {
         var ticket = await _ticketRepository.GetByIdAsync(request.TicketId)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
+
+        TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
 
         var userId = _currentUser.UserId
             ?? throw new UnauthorizedAccessException("Không xác định được người upload từ token.");

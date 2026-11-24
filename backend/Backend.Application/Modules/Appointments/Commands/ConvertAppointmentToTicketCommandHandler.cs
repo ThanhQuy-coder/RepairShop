@@ -8,6 +8,8 @@ using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Appointments.Enums;
 using RepairShop.Domain.Modules.Appointments;
 
+namespace RepairShop.Application.Modules.Appointments.Commands;
+
 public class ConvertAppointmentToTicketCommandHandler
     : IRequestHandler<ConvertAppointmentToTicketCommand, TicketResponse>
 {
