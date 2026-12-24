@@ -2,14 +2,18 @@ using System.Text;
 using Moq;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Content.Commands;
-using RepairShop.Application.Modules.Content.Queries;
-using RepairShop.Application.Modules.Content.Validators;
+using RepairShop.Application.Modules.Catalog.Commands;
+using RepairShop.Application.Modules.Catalog.Contracts;
+using RepairShop.Application.Modules.Catalog.Contracts.DTOs;
+using RepairShop.Application.Modules.Catalog.Contracts.Ports;
+using RepairShop.Application.Modules.Catalog.Persistence;
+using RepairShop.Application.Modules.Catalog.Queries;
+using RepairShop.Application.Modules.Catalog.Validators;
 using RepairShop.Application.Modules.Devices;
 using RepairShop.Application.Modules.Reviews.Queries;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Content;
+using RepairShop.Domain.Modules.Catalog.Entities;
 using RepairShop.Domain.Modules.Devices;
 
 namespace Backend.UnitTests.Application;
@@ -280,13 +284,14 @@ public class CatalogAndReviewTests
             "/images/services/laptop-battery.svg");
 
         var serviceRepoMock = new Mock<IServiceRepository>();
+        var ratingLookupMock = new Mock<IServiceRatingLookup>();
         var storageMock = new Mock<IFileStorageService>();
         serviceRepoMock.Setup(r => r.GetByIdAsync(existingService.Id)).ReturnsAsync(existingService);
-        serviceRepoMock
-            .Setup(r => r.GetServiceRatingStatsAsync(It.IsAny<IEnumerable<Guid>>()))
+        ratingLookupMock
+            .Setup(r => r.GetServiceRatingStatsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, (double AverageRating, int ReviewCount)>());
 
-        var handler = new UpdateServiceCommandHandler(serviceRepoMock.Object, storageMock.Object);
+        var handler = new UpdateServiceCommandHandler(serviceRepoMock.Object, ratingLookupMock.Object, storageMock.Object);
         var command = new UpdateServiceCommand(
             existingService.Id,
             "Thay pin MacBook Pro M1/M2",
@@ -315,10 +320,11 @@ public class CatalogAndReviewTests
             "/uploads/fixora/services/old-image.webp");
 
         var serviceRepoMock = new Mock<IServiceRepository>();
+        var ratingLookupMock = new Mock<IServiceRatingLookup>();
         var storageMock = new Mock<IFileStorageService>();
         serviceRepoMock.Setup(r => r.GetByIdAsync(existingService.Id)).ReturnsAsync(existingService);
-        serviceRepoMock
-            .Setup(r => r.GetServiceRatingStatsAsync(It.IsAny<IEnumerable<Guid>>()))
+        ratingLookupMock
+            .Setup(r => r.GetServiceRatingStatsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, (double AverageRating, int ReviewCount)>());
 
         storageMock
@@ -328,7 +334,7 @@ public class CatalogAndReviewTests
         byte[] jpegBytes = [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46];
         using var stream = new MemoryStream(jpegBytes);
 
-        var handler = new UpdateServiceCommandHandler(serviceRepoMock.Object, storageMock.Object);
+        var handler = new UpdateServiceCommandHandler(serviceRepoMock.Object, ratingLookupMock.Object, storageMock.Object);
         var command = new UpdateServiceCommand(
             existingService.Id,
             "Thay kính cảm ứng Apple Watch",
@@ -409,14 +415,15 @@ public class CatalogAndReviewTests
         };
 
         var reviewRepoMock = new Mock<IReviewRepository>();
-        var serviceRepoMock = new Mock<IServiceRepository>();
+        var serviceCatalogMock = new Mock<IServiceCatalogContract>();
 
-        serviceRepoMock.Setup(r => r.GetByIdAsync(serviceId)).ReturnsAsync(service);
+        serviceCatalogMock.Setup(r => r.GetByIdAsync(serviceId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServiceCatalogItemDto(serviceId, service.Name, service.Description, service.BasePrice, service.DeviceType, service.ImageUrl, service.IsActive, service.IsDeleted));
         reviewRepoMock
             .Setup(r => r.GetByServiceIdAsync(serviceId, 1, 2))
             .ReturnsAsync((expectedSummary, expectedItems, 3));
 
-        var handler = new GetReviewsQueryHandler(reviewRepoMock.Object, serviceRepoMock.Object);
+        var handler = new GetReviewsQueryHandler(reviewRepoMock.Object, serviceCatalogMock.Object);
         var result = await handler.Handle(
             new GetServiceReviewsQuery(serviceId, Page: 1, PageSize: 2),
             CancellationToken.None);
@@ -438,20 +445,21 @@ public class CatalogAndReviewTests
         var serviceB = new Service("Thay pin iPhone", "Pin chuẩn", 890000m, "Phone", "/images/services/phone-battery.svg");
 
         var serviceRepoMock = new Mock<IServiceRepository>();
+        var ratingLookupMock = new Mock<IServiceRatingLookup>();
         serviceRepoMock
             .Setup(r => r.SearchAsync(true, 1, 20, "Phone", null))
             .ReturnsAsync((new List<Service> { serviceA, serviceB }, 2));
 
         // Ticket T1 used both ServiceA and ServiceB and left a 5-star review; ServiceA also has another 4-star review
-        serviceRepoMock
-            .Setup(r => r.GetServiceRatingStatsAsync(It.IsAny<IEnumerable<Guid>>()))
+        ratingLookupMock
+            .Setup(r => r.GetServiceRatingStatsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, (double AverageRating, int ReviewCount)>
             {
                 [serviceA.Id] = (4.5, 2),
                 [serviceB.Id] = (5.0, 1),
             });
 
-        var handler = new GetServicesQueryHandler(serviceRepoMock.Object);
+        var handler = new GetServicesQueryHandler(serviceRepoMock.Object, ratingLookupMock.Object);
         var result = await handler.Handle(
             new GetServicesQuery(IsActive: true, Page: 1, PageSize: 20, DeviceType: "Phone"),
             CancellationToken.None);

@@ -33,6 +33,17 @@ public class ReviewsController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("~/api/services/{id:guid}/reviews")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetServiceReviews(
+        Guid id,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 10)
+    {
+        var result = await _mediator.Send(new GetServiceReviewsQuery(id, page, pageSize));
+        return Ok(result);
+    }
+
     [HttpGet("admin")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     public async Task<IActionResult> GetAllReviews([FromQuery] int page = 1, [FromQuery] int pageSize = 20)

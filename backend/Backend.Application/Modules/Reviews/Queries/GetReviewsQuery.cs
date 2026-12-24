@@ -1,5 +1,6 @@
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Catalog.Contracts;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Reviews.Queries;
@@ -23,14 +24,14 @@ public class GetReviewsQueryHandler :
     IRequestHandler<GetServiceReviewsQuery, ServiceReviewListResponse>
 {
     private readonly IReviewRepository _reviewRepository;
-    private readonly IServiceRepository? _serviceRepository;
+    private readonly IServiceCatalogContract? _serviceCatalog;
 
     public GetReviewsQueryHandler(
         IReviewRepository reviewRepository,
-        IServiceRepository? serviceRepository = null)
+        IServiceCatalogContract? serviceCatalog = null)
     {
         _reviewRepository = reviewRepository;
-        _serviceRepository = serviceRepository;
+        _serviceCatalog = serviceCatalog;
     }
 
     public async Task<ReviewListResponse> Handle(GetReviewsQuery request, CancellationToken cancellationToken)
@@ -43,9 +44,9 @@ public class GetReviewsQueryHandler :
 
     public async Task<ServiceReviewListResponse> Handle(GetServiceReviewsQuery request, CancellationToken cancellationToken)
     {
-        if (_serviceRepository is not null)
+        if (_serviceCatalog is not null)
         {
-            _ = await _serviceRepository.GetByIdAsync(request.ServiceId)
+            _ = await _serviceCatalog.GetByIdAsync(request.ServiceId, cancellationToken)
                 ?? throw new NotFoundException("Dịch vụ", request.ServiceId);
         }
 

@@ -6,10 +6,11 @@ using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Modules.Appointments;
 using RepairShop.Domain.Modules.Billing;
-using RepairShop.Domain.Modules.Content;
+using RepairShop.Domain.Modules.Catalog.Entities;
+using RepairShop.Domain.Modules.Content.Entities;
 using RepairShop.Domain.Modules.Customers;
 using RepairShop.Domain.Modules.Devices;
-using RepairShop.Domain.Modules.Diagnostics;
+using RepairShop.Domain.Modules.Diagnostics.Entities;
 using RepairShop.Domain.Modules.Identity;
 using RepairShop.Domain.Modules.Inspections;
 using RepairShop.Domain.Modules.Inventory;
@@ -19,10 +20,13 @@ using RepairShop.Domain.Modules.Reviews;
 using RepairShop.Domain.Modules.SLA;
 using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Warranty;
+using RepairShop.Infrastructure.Modules.Catalog.Persistence;
+using RepairShop.Infrastructure.Modules.Content.Persistence;
+using RepairShop.Infrastructure.Modules.Diagnostics.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext
+public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;

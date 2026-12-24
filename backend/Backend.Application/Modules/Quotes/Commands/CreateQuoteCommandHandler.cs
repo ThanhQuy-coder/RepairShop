@@ -3,6 +3,8 @@ using FluentValidation.Results;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Catalog.Contracts;
+using RepairShop.Application.Modules.Catalog.Contracts.DTOs;
 using RepairShop.Application.Modules.Quotes;
 using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Application.Modules.Tickets;
@@ -10,7 +12,6 @@ using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;
-using RepairShop.Domain.Modules.Content;
 using RepairShop.Domain.Modules.Inventory;
 
 namespace RepairShop.Application.Modules.Quotes.Commands;
@@ -25,7 +26,7 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ICurrentUserService _currentUser;
     private readonly ICustomerRepository _customerRepository;
-    private readonly IServiceRepository _serviceRepository;
+    private readonly IServiceCatalogContract _serviceCatalog;
     private readonly IPartRepository _partRepository;
     private readonly INotificationService _notificationService;
     private readonly ILogger<CreateQuoteCommandHandler> _logger;
@@ -36,7 +37,7 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
         IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser,
         ICustomerRepository customerRepository,
-        IServiceRepository serviceRepository,
+        IServiceCatalogContract serviceCatalog,
         IPartRepository partRepository,
         INotificationService notificationService,
         ILogger<CreateQuoteCommandHandler> logger)
@@ -46,7 +47,7 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
         _statusRepository = statusRepository;
         _currentUser = currentUser;
         _customerRepository = customerRepository;
-        _serviceRepository = serviceRepository;
+        _serviceCatalog = serviceCatalog;
         _partRepository = partRepository;
         _notificationService = notificationService;
         _logger = logger;
@@ -89,8 +90,8 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
             .ToList();
 
         var servicesById = serviceIds.Count > 0
-            ? (await _serviceRepository.GetByIdsAsync(serviceIds)).ToDictionary(s => s.Id)
-            : new Dictionary<Guid, Service>();
+            ? await _serviceCatalog.GetByIdsAsync(serviceIds, cancellationToken)
+            : new Dictionary<Guid, ServiceCatalogItemDto>();
 
         var partsById = partIds.Count > 0
             ? (await _partRepository.GetByIdsAsync(partIds)).ToDictionary(p => p.Id)

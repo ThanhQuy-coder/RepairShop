@@ -12,6 +12,7 @@ using RepairShop.Application.Modules.Appointments.DTOs;
 using RepairShop.Application.Modules.Appointments.Queries;
 using RepairShop.Application.Modules.Billing.Commands;
 using RepairShop.Application.Modules.Billing.Validators;
+using RepairShop.Application.Modules.Catalog.Contracts;
 using RepairShop.Application.Modules.Customers.Commands;
 using RepairShop.Application.Modules.Customers.Validators;
 using RepairShop.Application.Modules.Inventory.Commands;
@@ -113,7 +114,7 @@ public class Phase0IssFixesTests
         var statusRepo = new Mock<IRepairStatusRepository>();
         var currentUser = new Mock<ICurrentUserService>();
         var customerRepo = new Mock<ICustomerRepository>();
-        var serviceRepo = new Mock<IServiceRepository>();
+        var serviceCatalog = new Mock<IServiceCatalogContract>();
         var partRepo = new Mock<IPartRepository>();
         var notificationService = new Mock<INotificationService>();
         var logger = new Mock<ILogger<CreateQuoteCommandHandler>>();
@@ -130,7 +131,7 @@ public class Phase0IssFixesTests
             statusRepo.Object,
             currentUser.Object,
             customerRepo.Object,
-            serviceRepo.Object,
+            serviceCatalog.Object,
             partRepo.Object,
             notificationService.Object,
             logger.Object);

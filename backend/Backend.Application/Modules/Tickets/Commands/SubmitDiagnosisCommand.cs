@@ -2,6 +2,8 @@
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Catalog.Contracts;
+using RepairShop.Application.Modules.Diagnostics.Contracts;
 using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
@@ -26,29 +28,29 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
     private readonly IRepairTicketRepository _ticketRepository;
     private readonly ICurrentUserService _currentUser;
     private readonly IRepairStatusRepository _statusRepository;
-    private readonly IDiagnosisSymptomRepository _symptomRepository;
+    private readonly IDiagnosisSymptomContract _symptomContract;
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;
-    private readonly IServiceRepository _serviceRepository;
+    private readonly IServiceCatalogContract _serviceCatalog;
     private readonly INotificationService _notificationService;
 
     public SubmitDiagnosisCommandHandler(
         IRepairTicketRepository ticketRepository,
         ICurrentUserService currentUser,
         IRepairStatusRepository statusRepository,
-        IDiagnosisSymptomRepository symptomRepository,
+        IDiagnosisSymptomContract symptomContract,
         IPartRepository partRepository,
         IInventoryRepository inventoryRepository,
-        IServiceRepository serviceRepository,
+        IServiceCatalogContract serviceCatalog,
         INotificationService notificationService)
     {
         _ticketRepository = ticketRepository;
         _currentUser = currentUser;
         _statusRepository = statusRepository;
-        _symptomRepository = symptomRepository;
+        _symptomContract = symptomContract;
         _partRepository = partRepository;
         _inventoryRepository = inventoryRepository;
-        _serviceRepository = serviceRepository;
+        _serviceCatalog = serviceCatalog;
         _notificationService = notificationService;
     }
 
@@ -66,9 +68,9 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
             _ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
         }
 
-        var diagnosisResult = await BuildDiagnosisResultAsync(request, ticket.Device.DeviceType);
+        var diagnosisResult = await BuildDiagnosisResultAsync(request, ticket.Device.DeviceType, cancellationToken);
         var requiredPartsNote = await BuildRequiredPartsNoteAsync(request.RequiredPartIds, cancellationToken);
-        var recommendedRepair = await BuildRecommendedRepairAsync(request.RecommendedServiceIds);
+        var recommendedRepair = await BuildRecommendedRepairAsync(request.RecommendedServiceIds, cancellationToken);
 
         // Không đổi trạng thái — chỉ ghi dữ liệu, nên KHÔNG tạo StatusHistory, không cần TrackNewX
         ticket.SubmitDiagnosis(diagnosisResult, request.RootCause,
@@ -91,12 +93,12 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
     }
 
     private async Task<string> BuildDiagnosisResultAsync(
-        SubmitDiagnosisCommand request, RepairShop.Domain.Common.Enums.DeviceType deviceType)
+        SubmitDiagnosisCommand request, RepairShop.Domain.Common.Enums.DeviceType deviceType, CancellationToken cancellationToken)
     {
         var ids = request.DiagnosisSymptomIds ?? [];
-        var symptoms = await _symptomRepository.GetByIdsAsync(ids);
+        var symptoms = await _symptomContract.GetByIdsAsync(ids, cancellationToken);
         if (symptoms.Count != ids.Distinct().Count() ||
-            symptoms.Any(s => !s.IsActive || s.DeviceType != deviceType))
+            symptoms.Any(s => !s.IsActive || !string.Equals(s.DeviceType, deviceType.ToString(), StringComparison.OrdinalIgnoreCase)))
             throw new DomainException("Danh sách triệu chứng chẩn đoán không hợp lệ.");
 
         var values = symptoms.OrderBy(s => s.SortOrder).Select(s => s.Name).ToList();
@@ -129,12 +131,12 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         return string.Join("; ", parts.OrderBy(p => p.Name).Select(p => $"{p.Name} ({p.Sku})"));
     }
 
-    private async Task<string?> BuildRecommendedRepairAsync(IReadOnlyList<Guid>? ids)
+    private async Task<string?> BuildRecommendedRepairAsync(IReadOnlyList<Guid>? ids, CancellationToken cancellationToken)
     {
         if (ids is null || ids.Count == 0) return null;
-        var services = await _serviceRepository.GetByIdsAsync(ids);
-        if (services.Count != ids.Distinct().Count() || services.Any(s => !s.IsActive))
+        var services = await _serviceCatalog.GetByIdsAsync(ids, cancellationToken);
+        if (services.Count != ids.Distinct().Count() || services.Values.Any(s => !s.IsActive))
             throw new DomainException("Danh sách dịch vụ sửa chữa không hợp lệ.");
-        return string.Join("; ", services.OrderBy(s => s.Name).Select(s => s.Name));
+        return string.Join("; ", services.Values.OrderBy(s => s.Name).Select(s => s.Name));
     }
 }

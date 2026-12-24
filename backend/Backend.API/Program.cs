@@ -6,6 +6,9 @@ using RepairShop.API.Middleware;
 using RepairShop.Application;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Infrastructure;
+using RepairShop.Infrastructure.Modules.Catalog;
+using RepairShop.Infrastructure.Modules.Content;
+using RepairShop.Infrastructure.Modules.Diagnostics;
 using Serilog;
 using RepairShop.Infrastructure.Persistence.Seeders;
 
@@ -24,6 +27,9 @@ try
 
     builder.Services.AddApplicationBuildingBlocks();
     builder.Services.AddSharedInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+    builder.Services.AddContentModule();
+    builder.Services.AddCatalogModule();
+    builder.Services.AddDiagnosticsModule();
     builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {

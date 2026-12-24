@@ -1,13 +1,13 @@
-using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Content.DTOs;
 using MediatR;
+using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Modules.Content.DTOs;
+using RepairShop.Application.Modules.Content.Persistence;
 
 namespace RepairShop.Application.Modules.Content.Queries;
 
 public record GetArticlesQuery(bool? Published, int Page = 1, int PageSize = 20) : IRequest<ArticleListResponse>;
 
-public class GetArticlesQueryHandler : IRequestHandler<GetArticlesQuery, ArticleListResponse>
+internal sealed class GetArticlesQueryHandler : IRequestHandler<GetArticlesQuery, ArticleListResponse>
 {
     private readonly IArticleRepository _articleRepository;
     public GetArticlesQueryHandler(IArticleRepository articleRepository) => _articleRepository = articleRepository;
@@ -33,7 +33,7 @@ public class GetArticlesQueryHandler : IRequestHandler<GetArticlesQuery, Article
 
 public record GetArticleByIdQuery(Guid Id) : IRequest<ArticleResponse>;
 
-public class GetArticleByIdQueryHandler : IRequestHandler<GetArticleByIdQuery, ArticleResponse>
+internal sealed class GetArticleByIdQueryHandler : IRequestHandler<GetArticleByIdQuery, ArticleResponse>
 {
     private readonly IArticleRepository _articleRepository;
     public GetArticleByIdQueryHandler(IArticleRepository articleRepository) => _articleRepository = articleRepository;
@@ -41,9 +41,6 @@ public class GetArticleByIdQueryHandler : IRequestHandler<GetArticleByIdQuery, A
     public async Task<ArticleResponse> Handle(GetArticleByIdQuery request, CancellationToken cancellationToken)
     {
         var article = await _articleRepository.GetByIdAsync(request.Id) ?? throw new NotFoundException("Bài viết", request.Id);
-
-        // Public không được xem bài viết CHƯA publish qua route công khai — check ở Controller, không ở đây
-        // (Handler này dùng chung cho cả Admin lẫn Public, phân biệt ở tầng route)
         return new ArticleResponse(article.Id, article.Title, article.Content, article.ImageUrl, article.IsPublished, article.CreatedAt);
     }
 }

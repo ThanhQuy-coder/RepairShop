@@ -1,8 +1,9 @@
+using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Content.DTOs;
-using RepairShop.Domain.Modules.Content;
-using MediatR;
+using RepairShop.Application.Modules.Content.Persistence;
+using RepairShop.Domain.Modules.Content.Entities;
 
 namespace RepairShop.Application.Modules.Content.Commands;
 
@@ -12,7 +13,7 @@ public record CreateArticleCommand(
     string? ImageUrl,
     bool IsPublished = false) : IRequest<ArticleResponse>;
 
-public class CreateArticleCommandHandler : IRequestHandler<CreateArticleCommand, ArticleResponse>
+internal sealed class CreateArticleCommandHandler : IRequestHandler<CreateArticleCommand, ArticleResponse>
 {
     private readonly IArticleRepository _articleRepository;
     private readonly ICurrentUserService _currentUser;
@@ -44,7 +45,7 @@ public record UpdateArticleCommand(
     string? ImageUrl,
     bool? IsPublished = null) : IRequest<ArticleResponse>;
 
-public class UpdateArticleCommandHandler : IRequestHandler<UpdateArticleCommand, ArticleResponse>
+internal sealed class UpdateArticleCommandHandler : IRequestHandler<UpdateArticleCommand, ArticleResponse>
 {
     private readonly IArticleRepository _articleRepository;
     public UpdateArticleCommandHandler(IArticleRepository articleRepository) => _articleRepository = articleRepository;
@@ -67,7 +68,7 @@ public class UpdateArticleCommandHandler : IRequestHandler<UpdateArticleCommand,
 
 public record ToggleArticlePublishCommand(Guid Id, bool Publish) : IRequest<Unit>;
 
-public class ToggleArticlePublishCommandHandler : IRequestHandler<ToggleArticlePublishCommand, Unit>
+internal sealed class ToggleArticlePublishCommandHandler : IRequestHandler<ToggleArticlePublishCommand, Unit>
 {
     private readonly IArticleRepository _articleRepository;
     public ToggleArticlePublishCommandHandler(IArticleRepository articleRepository) => _articleRepository = articleRepository;
@@ -84,7 +85,7 @@ public class ToggleArticlePublishCommandHandler : IRequestHandler<ToggleArticleP
 
 public record DeleteArticleCommand(Guid Id) : IRequest<Unit>;
 
-public class DeleteArticleCommandHandler : IRequestHandler<DeleteArticleCommand, Unit>
+internal sealed class DeleteArticleCommandHandler : IRequestHandler<DeleteArticleCommand, Unit>
 {
     private readonly IArticleRepository _articleRepository;
     public DeleteArticleCommandHandler(IArticleRepository articleRepository) => _articleRepository = articleRepository;

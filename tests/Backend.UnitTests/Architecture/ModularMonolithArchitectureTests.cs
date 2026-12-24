@@ -42,7 +42,9 @@ public sealed class ModularMonolithArchitectureTests
     /// </summary>
     private static readonly HashSet<string> MigratedModules = new(StringComparer.Ordinal)
     {
-        // MIG-01: Chưa có module nghiệp vụ nào chuyển đổi (chỉ kiểm tra nền tảng).
+        "Content",
+        "Catalog",
+        "Diagnostics"
     };
 
     /// <summary>

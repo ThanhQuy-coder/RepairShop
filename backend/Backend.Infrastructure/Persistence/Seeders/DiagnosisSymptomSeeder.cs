@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Domain.Modules.Diagnostics;
+using RepairShop.Domain.Modules.Diagnostics.Entities;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
