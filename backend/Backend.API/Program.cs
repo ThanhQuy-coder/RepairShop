@@ -87,9 +87,12 @@ try
 
     builder.Services.AddRateLimiter(options =>
     {
+        var isIntegrationTest = builder.Configuration["IntegrationTesting"] == "true";
+        var testingLimit = isIntegrationTest ? 1_000_000 : 20;
+
         options.AddFixedWindowLimiter("PublicTrackingPolicy", opt =>
         {
-            opt.PermitLimit = 20;             // tối đa 20 request
+            opt.PermitLimit = testingLimit;   // không làm cạn quota khi chạy integration test
             opt.Window = TimeSpan.FromMinutes(1);
             opt.QueueLimit = 0;               // vượt quá -> từ chối ngay, không xếp hàng
         });
@@ -98,7 +101,7 @@ try
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 5,
+                    PermitLimit = isIntegrationTest ? 1_000_000 : 5,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));
@@ -108,7 +111,7 @@ try
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 10,
+                    PermitLimit = isIntegrationTest ? 1_000_000 : 10,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));
