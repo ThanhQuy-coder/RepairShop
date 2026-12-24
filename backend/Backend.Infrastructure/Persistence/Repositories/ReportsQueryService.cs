@@ -1,3 +1,4 @@
+using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Reports.Queries;
 using RepairShop.Domain.Common;

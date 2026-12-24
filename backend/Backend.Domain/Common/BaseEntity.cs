@@ -7,6 +7,8 @@ namespace RepairShop.Domain.Common;
 /// </summary>
 public abstract class BaseEntity
 {
+    private readonly List<IDomainEvent> _domainEvents = [];
+
     public Guid Id { get; protected set; } = Guid.NewGuid();
 
     public DateTime CreatedAt { get; protected set; } = DateTime.UtcNow;
@@ -17,9 +19,19 @@ public abstract class BaseEntity
 
     public bool IsDeleted => DeletedAt.HasValue;
 
+    public IReadOnlyCollection<IDomainEvent> DomainEvents => _domainEvents.AsReadOnly();
+
     public void MarkUpdated() => UpdatedAt = DateTime.UtcNow;
 
     public void MarkDeleted() => DeletedAt = DateTime.UtcNow;
 
     public void Restore() => DeletedAt = null;
+
+    protected void AddDomainEvent(IDomainEvent domainEvent)
+    {
+        ArgumentNullException.ThrowIfNull(domainEvent);
+        _domainEvents.Add(domainEvent);
+    }
+
+    public void ClearDomainEvents() => _domainEvents.Clear();
 }

@@ -1,3 +1,4 @@
+using RepairShop.Shared.Authorization;
 using MediatR;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Interfaces;

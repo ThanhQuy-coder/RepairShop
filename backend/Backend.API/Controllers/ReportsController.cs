@@ -1,5 +1,5 @@
+using RepairShop.Shared.Authorization;
 using RepairShop.Application.Modules.Reports.Queries;
-using RepairShop.Infrastructure.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

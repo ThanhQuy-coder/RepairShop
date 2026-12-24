@@ -1,4 +1,4 @@
-using RepairShop.Infrastructure.Identity;
+using RepairShop.Shared.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MediatR;

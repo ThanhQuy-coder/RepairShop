@@ -1,9 +1,9 @@
+using RepairShop.Shared.Authorization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.SLA.DTOs;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Infrastructure.Identity;
 
 namespace RepairShop.API.Controllers;
 

@@ -1,3 +1,4 @@
+using RepairShop.Shared.Authorization;
 using FluentValidation;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;

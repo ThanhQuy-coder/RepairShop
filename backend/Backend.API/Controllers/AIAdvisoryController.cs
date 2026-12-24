@@ -1,6 +1,6 @@
+using RepairShop.Shared.Authorization;
 using RepairShop.Application.Modules.AIAdvisory.Commands.GetAIAdvice;
 using RepairShop.Application.Modules.AIAdvisory.Commands.GetConsultation;
-using RepairShop.Infrastructure.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

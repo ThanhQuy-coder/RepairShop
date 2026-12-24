@@ -125,6 +125,14 @@ public class ExceptionHandlingMiddleware
                 HttpStatusCode.Conflict,
                 new ApiErrorResponse { Message = activeTicketEx.Message }),
 
+            ConflictException conflictEx => (
+                HttpStatusCode.Conflict,
+                new ApiErrorResponse { Message = conflictEx.Message }),
+
+            UnauthorizedAppException unauthorizedAppEx => (
+                HttpStatusCode.Unauthorized,
+                new ApiErrorResponse { Message = unauthorizedAppEx.Message }),
+
             ForbiddenException forbiddenEx => (HttpStatusCode.Forbidden, new ApiErrorResponse { Message = forbiddenEx.Message }),
             UnauthorizedAccessException unauthorizedEx => (HttpStatusCode.Unauthorized, new ApiErrorResponse { Message = unauthorizedEx.Message }),
             _ => (

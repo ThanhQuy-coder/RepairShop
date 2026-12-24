@@ -1,9 +1,9 @@
+using RepairShop.Shared.Authorization;
 using System.Globalization;
 using System.Text.Json;
 using RepairShop.Application.Modules.Content.Commands;
 using RepairShop.Application.Modules.Content.Queries;
 using RepairShop.Application.Modules.Reviews.Queries;
-using RepairShop.Infrastructure.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

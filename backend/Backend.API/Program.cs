@@ -22,7 +22,8 @@ try
     builder.Host.UseSerilog((context, services, configuration) =>
         configuration.ReadFrom.Configuration(context.Configuration));
 
-    builder.Services.AddApplication();
+    builder.Services.AddApplicationBuildingBlocks();
+    builder.Services.AddSharedInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {

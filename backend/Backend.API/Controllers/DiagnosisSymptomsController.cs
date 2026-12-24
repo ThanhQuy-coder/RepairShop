@@ -1,10 +1,10 @@
+using RepairShop.Shared.Authorization;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RepairShop.Application.Modules.Diagnostics.Commands;
 using RepairShop.Application.Modules.Diagnostics.Queries;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Infrastructure.Identity;
 
 namespace RepairShop.API.Controllers;
 

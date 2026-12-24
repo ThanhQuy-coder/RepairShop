@@ -1,3 +1,4 @@
+using RepairShop.Shared.Authorization;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Authorization;

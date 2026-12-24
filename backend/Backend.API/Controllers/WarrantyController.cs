@@ -1,8 +1,8 @@
+using RepairShop.Shared.Authorization;
 using RepairShop.Application.Modules.Warranty.Queries;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using RepairShop.Infrastructure.Identity;
 
 namespace RepairShop.API.Controllers;
 

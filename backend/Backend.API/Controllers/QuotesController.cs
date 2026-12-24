@@ -1,4 +1,5 @@
-﻿using MediatR;
+using RepairShop.Shared.Authorization;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RepairShop.Application.Modules.Quotes.Commands;

@@ -1,3 +1,4 @@
+using RepairShop.Shared.Authorization;
 using Microsoft.EntityFrameworkCore;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.SLA.DTOs;

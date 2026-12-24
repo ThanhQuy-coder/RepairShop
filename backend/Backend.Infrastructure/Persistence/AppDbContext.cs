@@ -1,26 +1,43 @@
-using RepairShop.Domain.Modules.Customers;
-using RepairShop.Domain.Modules.Devices;
-using RepairShop.Domain.Modules.Identity;
-using RepairShop.Domain.Modules.Quotes;
-using RepairShop.Domain.Modules.Tickets;
-using RepairShop.Domain.Modules.Warranty;
-using RepairShop.Domain.Modules.Inventory;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
+using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Enums;
+using RepairShop.Domain.Modules.Appointments;
 using RepairShop.Domain.Modules.Billing;
 using RepairShop.Domain.Modules.Content;
-using RepairShop.Domain.Modules.Reviews;
-using RepairShop.Domain.Modules.Appointments;
-using RepairShop.Domain.Modules.Notifications;
-using RepairShop.Domain.Modules.SLA;
-using RepairShop.Domain.Common.Enums;
+using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Devices;
 using RepairShop.Domain.Modules.Diagnostics;
+using RepairShop.Domain.Modules.Identity;
 using RepairShop.Domain.Modules.Inspections;
+using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Notifications;
+using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Reviews;
+using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Warranty;
 
 namespace RepairShop.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    private readonly IPublisher? _publisher;
+    private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
+    private readonly ILogger<AppDbContext>? _logger;
+
+    public AppDbContext(
+        DbContextOptions<AppDbContext> options,
+        IPublisher? publisher = null,
+        IPostCommitEventBuffer? postCommitEventBuffer = null,
+        ILogger<AppDbContext>? logger = null) : base(options)
+    {
+        _publisher = publisher;
+        _postCommitEventBuffer = postCommitEventBuffer;
+        _logger = logger;
+    }
 
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
@@ -66,8 +83,71 @@ public class AppDbContext : DbContext
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
+        await DispatchDomainEventsAsync(cancellationToken);
         await SynchronizeTicketSlaLifecycleAsync(cancellationToken);
-        return await base.SaveChangesAsync(cancellationToken);
+
+        var result = await base.SaveChangesAsync(cancellationToken);
+
+        // Chỉ flush Post-Commit Events khi không nằm trong transaction tường minh của UnitOfWork.
+        // Nếu có transaction, UnitOfWork chịu trách nhiệm flush ngay sau CommitAsync().
+        if (Database.CurrentTransaction is null)
+        {
+            await DispatchPostCommitEventsAsync(cancellationToken);
+        }
+
+        return result;
+    }
+
+    private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)
+    {
+        if (_publisher is null)
+            return;
+
+        // Vòng lặp tối đa phòng trường hợp event handler phát sinh thêm domain event mới.
+        for (var iteration = 0; iteration < 5; iteration++)
+        {
+            var entitiesWithEvents = ChangeTracker.Entries<BaseEntity>()
+                .Select(entry => entry.Entity)
+                .Where(entity => entity.DomainEvents.Count > 0)
+                .ToList();
+
+            if (entitiesWithEvents.Count == 0)
+                break;
+
+            var domainEvents = entitiesWithEvents
+                .SelectMany(entity => entity.DomainEvents)
+                .ToList();
+
+            foreach (var entity in entitiesWithEvents)
+                entity.ClearDomainEvents();
+
+            foreach (var domainEvent in domainEvents)
+            {
+                var notificationType = typeof(DomainEventNotification<>).MakeGenericType(domainEvent.GetType());
+                var notification = (INotification)Activator.CreateInstance(notificationType, domainEvent)!;
+                await _publisher.Publish(notification, cancellationToken);
+            }
+        }
+    }
+
+    private async Task DispatchPostCommitEventsAsync(CancellationToken cancellationToken)
+    {
+        if (_publisher is null || _postCommitEventBuffer is null)
+            return;
+
+        var events = _postCommitEventBuffer.Drain();
+        foreach (var integrationEvent in events)
+        {
+            try
+            {
+                await _publisher.Publish(integrationEvent, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Lỗi khi phát sự kiện Post-Commit {EventType}.",
+                    integrationEvent.GetType().Name);
+            }
+        }
     }
 
     private async Task SynchronizeTicketSlaLifecycleAsync(CancellationToken cancellationToken)
