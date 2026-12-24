@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Identity.Validators;
 
-public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
+internal sealed class RegisterCommandValidator : AbstractValidator<RegisterCommand>
 {
     public RegisterCommandValidator()
     {

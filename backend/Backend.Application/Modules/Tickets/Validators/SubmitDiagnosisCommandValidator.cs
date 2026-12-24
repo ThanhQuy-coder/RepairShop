@@ -1,6 +1,9 @@
 using FluentValidation;
+using RepairShop.Application.Modules.Tickets.Commands;
 
-public class SubmitDiagnosisCommandValidator : AbstractValidator<SubmitDiagnosisCommand>
+namespace RepairShop.Application.Modules.Tickets.Validators;
+
+internal sealed class SubmitDiagnosisCommandValidator : AbstractValidator<SubmitDiagnosisCommand>
 {
     public SubmitDiagnosisCommandValidator()
     {

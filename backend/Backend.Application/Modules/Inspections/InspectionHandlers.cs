@@ -1,110 +1,107 @@
 using MediatR;
-using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Inspections;
+using RepairShop.Application.Modules.Inspections.Persistence;
+using RepairShop.Application.Modules.Tickets.Contracts;
+using RepairShop.Domain.Modules.Inspections.Entities;
+using RepairShop.Domain.Modules.Inspections.Enums;
+using RepairShop.Shared.Authorization;
 
 namespace RepairShop.Application.Modules.Inspections;
 
 internal static class InspectionMapper
 {
-    public static InspectionResponse ToResponse(Guid ticketId, InspectionType type, IEnumerable<InspectionItemResult> items) =>
+    public static InspectionResponse ToResponse(
+        Guid ticketId, InspectionType type, IEnumerable<InspectionItemResult> items) =>
         new(ticketId, type.ToString(), items.Select(x =>
             new InspectionItemResponse(x.Id, x.TemplateId, x.ItemNameSnapshot, x.Status, x.Note)).ToList());
 }
 
-public sealed class GetInspectionQueryHandler : IRequestHandler<GetInspectionQuery, InspectionResponse>
+internal static class InspectionAccessHelper
 {
-    private readonly IRepairTicketRepository _tickets;
-    private readonly IInspectionRepository _inspections;
-    private readonly ICurrentUserService _currentUser;
-    private readonly ICustomerRepository _customers;
-
-    public GetInspectionQueryHandler(IRepairTicketRepository tickets, IInspectionRepository inspections,
-        ICurrentUserService currentUser, ICustomerRepository customers)
+    public static void EnsureStaffCanAccess(TicketAccessSummaryDto ticket, ICurrentUserService currentUser)
     {
-        _tickets = tickets;
-        _inspections = inspections;
-        _currentUser = currentUser;
-        _customers = customers;
+        if (currentUser.Role == Roles.Technician && ticket.TechnicianId != currentUser.UserId)
+            throw new ForbiddenException("Bạn chỉ được thao tác trên phiếu sửa chữa đã được phân công cho mình.");
+
+        if (currentUser.Role == Roles.Customer)
+            throw new ForbiddenException("Khách hàng không có quyền thao tác nghiệp vụ trên phiếu sửa chữa.");
     }
 
-    public async Task<InspectionResponse> Handle(GetInspectionQuery request, CancellationToken cancellationToken)
+    public static void EnsureCustomerOwns(TicketAccessSummaryDto ticket, ICurrentUserService currentUser)
     {
-        var ticket = await _tickets.GetByIdAsync(request.TicketId)
-            ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
-        if (_currentUser.Role == Roles.Customer)
-        {
-            var customer = await _customers.GetByUserIdAsync(_currentUser.UserId!.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer);
-        }
-        else
-        {
-            TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
-        }
-        var result = await _inspections.GetResultAsync(request.TicketId, request.InspectionType);
-        return InspectionMapper.ToResponse(request.TicketId, request.InspectionType, result?.Items ?? []);
-    }
-
-    public sealed class GetInspectionTemplatesQueryHandler
-        : IRequestHandler<GetInspectionTemplatesQuery, List<InspectionTemplateResponse>>
-    {
-        private readonly IRepairTicketRepository _tickets;
-        private readonly IInspectionRepository _inspections;
-        private readonly ICurrentUserService _currentUser;
-
-        public GetInspectionTemplatesQueryHandler(IRepairTicketRepository tickets, IInspectionRepository inspections,
-            ICurrentUserService currentUser)
-        {
-            _tickets = tickets;
-            _inspections = inspections;
-            _currentUser = currentUser;
-        }
-
-        public async Task<List<InspectionTemplateResponse>> Handle(
-            GetInspectionTemplatesQuery request, CancellationToken cancellationToken)
-        {
-            var ticket = await _tickets.GetByIdAsync(request.TicketId)
-                ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
-            TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
-            var templates = await _inspections.GetTemplatesAsync(ticket.Device.DeviceType, request.InspectionType);
-            return templates.Select(x => new InspectionTemplateResponse(x.Id, x.Name,
-                x.DeviceType?.ToString(), x.InspectionType.ToString(), x.SortOrder)).ToList();
-        }
+        if (ticket.CustomerUserId is null || ticket.CustomerUserId != currentUser.UserId)
+            throw new ForbiddenException("Bạn không có quyền truy cập phiếu sửa chữa này.");
     }
 }
 
-public sealed class SaveInspectionCommandHandler : IRequestHandler<SaveInspectionCommand, InspectionResponse>
+internal sealed class GetInspectionQueryHandler(
+    ITicketLookupContract ticketLookup,
+    IInspectionRepository inspections,
+    ICurrentUserService currentUser)
+    : IRequestHandler<GetInspectionQuery, InspectionResponse>
 {
-    private readonly IRepairTicketRepository _tickets;
-    private readonly IInspectionRepository _inspections;
-    private readonly ICurrentUserService _currentUser;
-
-    public SaveInspectionCommandHandler(IRepairTicketRepository tickets, IInspectionRepository inspections,
-        ICurrentUserService currentUser)
+    public async Task<InspectionResponse> Handle(
+        GetInspectionQuery request, CancellationToken cancellationToken)
     {
-        _tickets = tickets;
-        _inspections = inspections;
-        _currentUser = currentUser;
-    }
-
-    public async Task<InspectionResponse> Handle(SaveInspectionCommand request, CancellationToken cancellationToken)
-    {
-        var ticket = await _tickets.GetByIdAsync(request.TicketId)
+        var ticket = await ticketLookup.GetAccessSummaryAsync(request.TicketId, cancellationToken)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
-        TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
+
+        if (currentUser.Role == Roles.Customer)
+            InspectionAccessHelper.EnsureCustomerOwns(ticket, currentUser);
+        else
+            InspectionAccessHelper.EnsureStaffCanAccess(ticket, currentUser);
+
+        var result = await inspections.GetResultAsync(request.TicketId, request.InspectionType);
+        return InspectionMapper.ToResponse(request.TicketId, request.InspectionType, result?.Items ?? []);
+    }
+}
+
+internal sealed class GetInspectionTemplatesQueryHandler(
+    ITicketLookupContract ticketLookup,
+    IInspectionRepository inspections,
+    ICurrentUserService currentUser)
+    : IRequestHandler<GetInspectionTemplatesQuery, List<InspectionTemplateResponse>>
+{
+    public async Task<List<InspectionTemplateResponse>> Handle(
+        GetInspectionTemplatesQuery request, CancellationToken cancellationToken)
+    {
+        var ticket = await ticketLookup.GetAccessSummaryAsync(request.TicketId, cancellationToken)
+            ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
+
+        InspectionAccessHelper.EnsureStaffCanAccess(ticket, currentUser);
+
+        var templates = await inspections.GetTemplatesAsync(ticket.DeviceType, request.InspectionType);
+        return templates.Select(x => new InspectionTemplateResponse(
+            x.Id, x.Name, x.DeviceType?.ToString(), x.InspectionType.ToString(), x.SortOrder)).ToList();
+    }
+}
+
+internal sealed class SaveInspectionCommandHandler(
+    ITicketLookupContract ticketLookup,
+    IInspectionRepository inspections,
+    ICurrentUserService currentUser)
+    : IRequestHandler<SaveInspectionCommand, InspectionResponse>
+{
+    public async Task<InspectionResponse> Handle(
+        SaveInspectionCommand request, CancellationToken cancellationToken)
+    {
+        var ticket = await ticketLookup.GetAccessSummaryAsync(request.TicketId, cancellationToken)
+            ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
+
+        InspectionAccessHelper.EnsureStaffCanAccess(ticket, currentUser);
 
         var templates = request.InspectionType == InspectionType.RepairVerification
-            ? [] : await _inspections.GetTemplatesAsync(ticket.Device.DeviceType, request.InspectionType);
+            ? []
+            : await inspections.GetTemplatesAsync(ticket.DeviceType, request.InspectionType);
         var templateMap = templates.ToDictionary(x => x.Id);
         ValidateItems(request, templateMap);
 
-        var result = await _inspections.GetResultAsync(request.TicketId, request.InspectionType);
+        var result = await inspections.GetResultAsync(request.TicketId, request.InspectionType);
         if (result is null)
         {
-            result = new InspectionResult(request.TicketId, request.InspectionType, _currentUser.UserId!.Value);
-            await _inspections.AddResultAsync(result);
+            result = new InspectionResult(request.TicketId, request.InspectionType, currentUser.UserId!.Value);
+            await inspections.AddResultAsync(result);
         }
 
         var items = request.Items.Select(item =>
@@ -115,12 +112,13 @@ public sealed class SaveInspectionCommandHandler : IRequestHandler<SaveInspectio
             return new InspectionItemResult(result.Id, item.TemplateId, name, item.Status, item.Note);
         });
         result.ReplaceItems(items);
-        await _inspections.SaveChangesAsync();
+        await inspections.SaveChangesAsync();
         return InspectionMapper.ToResponse(request.TicketId, request.InspectionType, result.Items);
     }
 
-    private static void ValidateItems(SaveInspectionCommand request,
-        IReadOnlyDictionary<Guid, Domain.Modules.Inspections.InspectionTemplate> templates)
+    private static void ValidateItems(
+        SaveInspectionCommand request,
+        IReadOnlyDictionary<Guid, InspectionTemplate> templates)
     {
         foreach (var item in request.Items)
         {

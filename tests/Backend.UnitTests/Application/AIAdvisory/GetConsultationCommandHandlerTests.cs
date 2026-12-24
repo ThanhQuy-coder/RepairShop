@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.Commands.GetConsultation;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;

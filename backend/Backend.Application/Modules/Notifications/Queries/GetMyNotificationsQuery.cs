@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Persistence;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Notifications.DTOs;
 using MediatR;
@@ -6,7 +7,7 @@ namespace RepairShop.Application.Modules.Notifications.Queries;
 
 public record GetMyNotificationsQuery(int Page = 1, int PageSize = 20) : IRequest<NotificationListResponse>;
 
-public class GetMyNotificationsQueryHandler : IRequestHandler<GetMyNotificationsQuery, NotificationListResponse>
+internal sealed class GetMyNotificationsQueryHandler : IRequestHandler<GetMyNotificationsQuery, NotificationListResponse>
 {
     private readonly INotificationRepository _repo;
     private readonly ICurrentUserService _currentUser;

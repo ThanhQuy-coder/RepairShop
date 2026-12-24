@@ -1,4 +1,4 @@
-using RepairShop.Domain.Modules.Inspections;
+using RepairShop.Domain.Modules.Inspections.Enums;
 
 namespace RepairShop.Application.Modules.Inspections;
 

@@ -1,23 +1,20 @@
 using MediatR;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Modules.Tickets.Persistence;
 
 namespace RepairShop.Application.Modules.Tickets.Commands;
 
-public class UpdateIntakeConditionCommandHandler : IRequestHandler<UpdateIntakeConditionCommand, Unit>
+internal sealed class UpdateIntakeConditionCommandHandler(IRepairTicketRepository ticketRepository)
+    : IRequestHandler<UpdateIntakeConditionCommand, Unit>
 {
-    private readonly IRepairTicketRepository _ticketRepository;
-
-    public UpdateIntakeConditionCommandHandler(IRepairTicketRepository ticketRepository) =>
-        _ticketRepository = ticketRepository;
-
     public async Task<Unit> Handle(UpdateIntakeConditionCommand request, CancellationToken cancellationToken)
     {
-        var ticket = await _ticketRepository.GetByIdAsync(request.TicketId)
-            ?? throw new RepairShop.Application.Common.Exceptions.NotFoundException("Phiếu sửa chữa", request.TicketId);
+        var ticket = await ticketRepository.GetByIdAsync(request.TicketId)
+            ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
 
-        ticket.RecordIntakeCondition(request.ConditionNotes, request.RiskWarning); // tự chặn nếu đã qua CHECKED_IN
+        ticket.RecordIntakeCondition(request.ConditionNotes, request.RiskWarning);
 
-        await _ticketRepository.SaveChangesAsync();
+        await ticketRepository.SaveChangesAsync();
         return Unit.Value;
     }
 }

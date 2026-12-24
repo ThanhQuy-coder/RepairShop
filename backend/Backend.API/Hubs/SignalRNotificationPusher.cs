@@ -1,5 +1,5 @@
 using RepairShop.API.Hubs;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Notifications.Contracts;
 using Microsoft.AspNetCore.SignalR;
 
 namespace RepairShop.API.Hubs;
@@ -11,7 +11,4 @@ public class SignalRNotificationPusher : INotificationPusher
 
     public Task PushToUserAsync(Guid userId, object payload) =>
         _hubContext.Clients.Group(NotificationHub.GroupNameForUser(userId)).SendAsync("ReceiveNotification", payload);
-
-    public Task PushToRoleAsync(string role, object payload) =>
-        _hubContext.Clients.Group(NotificationHub.GroupNameForRole(role)).SendAsync("ReceiveNotification", payload);
 }

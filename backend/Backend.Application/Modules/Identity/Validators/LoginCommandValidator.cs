@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Identity.Validators;
 
-public class LoginCommandValidator : AbstractValidator<LoginCommand>
+internal sealed class LoginCommandValidator : AbstractValidator<LoginCommand>
 {
     public LoginCommandValidator()
     {

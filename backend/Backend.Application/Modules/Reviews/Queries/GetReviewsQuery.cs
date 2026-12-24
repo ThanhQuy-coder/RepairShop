@@ -1,6 +1,7 @@
-using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
 using MediatR;
+using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Modules.Catalog.Contracts;
+using RepairShop.Application.Modules.Reviews.Persistence;
 
 namespace RepairShop.Application.Modules.Reviews.Queries;
 
@@ -13,46 +14,43 @@ public record ServiceReviewListResponse(
     int Page,
     int PageSize);
 
-// visible=null nghĩa là Admin xem toàn bộ; Controller quyết định truyền gì tùy route
 public record GetReviewsQuery(bool? Visible, int Page = 1, int PageSize = 20) : IRequest<ReviewListResponse>;
 
 public record GetServiceReviewsQuery(Guid ServiceId, int Page = 1, int PageSize = 10) : IRequest<ServiceReviewListResponse>;
 
-public class GetReviewsQueryHandler :
-    IRequestHandler<GetReviewsQuery, ReviewListResponse>,
-    IRequestHandler<GetServiceReviewsQuery, ServiceReviewListResponse>
+internal sealed class GetReviewsQueryHandler(IReviewQueryService reviewQueryService)
+    : IRequestHandler<GetReviewsQuery, ReviewListResponse>
 {
-    private readonly IReviewRepository _reviewRepository;
-    private readonly IServiceRepository? _serviceRepository;
-
-    public GetReviewsQueryHandler(
-        IReviewRepository reviewRepository,
-        IServiceRepository? serviceRepository = null)
-    {
-        _reviewRepository = reviewRepository;
-        _serviceRepository = serviceRepository;
-    }
-
-    public async Task<ReviewListResponse> Handle(GetReviewsQuery request, CancellationToken cancellationToken)
+    public async Task<ReviewListResponse> Handle(
+        GetReviewsQuery request, CancellationToken cancellationToken)
     {
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 100);
-        var (items, total) = await _reviewRepository.SearchAsync(request.Visible, page, pageSize);
+        var (items, total) = await reviewQueryService.SearchAsync(
+            request.Visible, page, pageSize, cancellationToken);
         return new ReviewListResponse(items, total);
     }
+}
 
-    public async Task<ServiceReviewListResponse> Handle(GetServiceReviewsQuery request, CancellationToken cancellationToken)
+internal sealed class GetServiceReviewsQueryHandler(
+    IReviewQueryService reviewQueryService,
+    IServiceCatalogContract? serviceCatalog = null)
+    : IRequestHandler<GetServiceReviewsQuery, ServiceReviewListResponse>
+{
+    public async Task<ServiceReviewListResponse> Handle(
+        GetServiceReviewsQuery request, CancellationToken cancellationToken)
     {
-        if (_serviceRepository is not null)
+        if (serviceCatalog is not null)
         {
-            _ = await _serviceRepository.GetByIdAsync(request.ServiceId)
+            _ = await serviceCatalog.GetByIdAsync(request.ServiceId, cancellationToken)
                 ?? throw new NotFoundException("Dịch vụ", request.ServiceId);
         }
 
         var page = Math.Max(1, request.Page);
         var pageSize = Math.Clamp(request.PageSize, 1, 50);
 
-        var (summary, items, total) = await _reviewRepository.GetByServiceIdAsync(request.ServiceId, page, pageSize);
+        var (summary, items, total) = await reviewQueryService.GetByServiceIdAsync(
+            request.ServiceId, page, pageSize, cancellationToken);
         return new ServiceReviewListResponse(summary, items, total, page, pageSize);
     }
 }

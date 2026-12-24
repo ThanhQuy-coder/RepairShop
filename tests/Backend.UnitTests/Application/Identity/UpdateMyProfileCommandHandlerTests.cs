@@ -1,8 +1,9 @@
 using Moq;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Identity.Commands;
+using RepairShop.Application.Modules.Identity.Persistence;
 using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 
 namespace RepairShop.UnitTests.Application.Identity;
 

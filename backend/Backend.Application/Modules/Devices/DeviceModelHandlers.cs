@@ -1,11 +1,11 @@
 using FluentValidation;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Devices.DTOs;
+using RepairShop.Application.Modules.Devices.Persistence;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Devices;
+using RepairShop.Domain.Modules.Devices.Entities;
 
 namespace RepairShop.Application.Modules.Devices;
 
@@ -40,7 +40,7 @@ public record ToggleDeviceModelActiveCommand(Guid Id, bool IsActive) : IRequest<
 
 public record DeleteDeviceModelCommand(Guid Id) : IRequest<Unit>;
 
-public class CreateDeviceModelCommandValidator : AbstractValidator<CreateDeviceModelCommand>
+internal sealed class CreateDeviceModelCommandValidator : AbstractValidator<CreateDeviceModelCommand>
 {
     private static readonly string[] AllowedDeviceTypes = ["Phone", "Laptop", "Tablet", "Smartwatch", "Electronics"];
 
@@ -68,7 +68,7 @@ public class CreateDeviceModelCommandValidator : AbstractValidator<CreateDeviceM
     }
 }
 
-public class UpdateDeviceModelCommandValidator : AbstractValidator<UpdateDeviceModelCommand>
+internal sealed class UpdateDeviceModelCommandValidator : AbstractValidator<UpdateDeviceModelCommand>
 {
     private static readonly string[] AllowedDeviceTypes = ["Phone", "Laptop", "Tablet", "Smartwatch", "Electronics"];
 
@@ -98,7 +98,7 @@ public class UpdateDeviceModelCommandValidator : AbstractValidator<UpdateDeviceM
     }
 }
 
-public class DeviceModelHandlers :
+internal sealed class DeviceModelHandlers :
     IRequestHandler<GetDeviceModelsQuery, DeviceModelListResponse>,
     IRequestHandler<GetDeviceModelByIdQuery, DeviceModelResponse>,
     IRequestHandler<CreateDeviceModelCommand, DeviceModelResponse>,

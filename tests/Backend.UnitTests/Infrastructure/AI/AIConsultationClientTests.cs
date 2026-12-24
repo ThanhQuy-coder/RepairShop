@@ -1,9 +1,10 @@
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using System.Net;
 using System.Net.Http.Json;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
-using RepairShop.Domain.Modules.Appointments;
-using RepairShop.Infrastructure.AI;
+using RepairShop.Application.Modules.Appointments.Contracts;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
@@ -17,7 +18,7 @@ public class AIConsultationClientTests
         HttpResponseMessage response,
         List<CatalogServiceItem>? services = null,
         List<CatalogPartItem>? parts = null,
-        List<TimeSlotConfig>? slots = null,
+        List<TimeSlotSummaryDto>? slots = null,
         int booked = 0,
         IAICircuitBreaker? circuitBreaker = null)
     {
@@ -32,19 +33,18 @@ public class AIConsultationClientTests
         catalog.Setup(c => c.GetAvailablePartsAsync(It.IsAny<string?>()))
             .ReturnsAsync(parts ?? []);
 
-        var slotRepository = new Mock<ITimeSlotConfigRepository>();
-        slotRepository.Setup(r => r.ListAsync())
+        var appointmentRead = new Mock<IAppointmentReadContract>();
+        appointmentRead.Setup(r => r.ListTimeSlotsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(slots ?? []);
-
-        var appointmentRepository = new Mock<IAppointmentRepository>();
-        appointmentRepository
-            .Setup(r => r.CountBookedAsync(It.IsAny<DateOnly>(), It.IsAny<Guid>()))
-            .ReturnsAsync(booked);
-        appointmentRepository
+        appointmentRead
             .Setup(r => r.CountBookedBatchAsync(
                 It.IsAny<IReadOnlyCollection<DateOnly>>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
+            .ReturnsAsync((IReadOnlyCollection<DateOnly> dates, CancellationToken _) =>
+                booked == 0 || slots is null
+                    ? new Dictionary<(DateOnly, Guid), int>()
+                    : dates.SelectMany(d => slots.Select(s => ((d, s.Id), booked)))
+                        .ToDictionary(x => x.Item1, x => x.booked));
 
         var clock = new Mock<IBusinessClock>();
         clock.SetupGet(c => c.Now)
@@ -53,17 +53,16 @@ public class AIConsultationClientTests
         return new AIConsultationClient(
             httpClient,
             catalog.Object,
-            slotRepository.Object,
-            appointmentRepository.Object,
+            appointmentRead.Object,
             clock.Object,
             NullLogger<AIConsultationClient>.Instance,
             circuitBreaker);
     }
 
-    private static TimeSlotConfig CreateSlot()
-        => new(new TimeOnly(9, 0), new TimeOnly(10, 0), maxCapacity: 3);
+    private static TimeSlotSummaryDto CreateSlot()
+        => new(Guid.NewGuid(), null, new TimeOnly(9, 0), new TimeOnly(10, 0), MaxCapacity: 3, IsActive: true);
 
-    private static object SuccessBody(TimeSlotConfig slot, string? serviceId = "svc-1", Guid? requestId = null)
+    private static object SuccessBody(TimeSlotSummaryDto slot, string? serviceId = "svc-1", Guid? requestId = null)
     {
         return new
         {

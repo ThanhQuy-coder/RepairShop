@@ -2,10 +2,11 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
+using RepairShop.Application.Modules.AIAdvisory.Services;
 
 namespace RepairShop.Application.Modules.AIAdvisory.Commands.GetConsultation;
 
-public class GetConsultationCommandHandler
+internal sealed class GetConsultationCommandHandler
     : IRequestHandler<GetConsultationCommand, ConsultationResponse>
 {
     private readonly IAIConsultationService _consultationService;

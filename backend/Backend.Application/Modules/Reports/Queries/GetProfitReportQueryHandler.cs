@@ -1,9 +1,9 @@
 using MediatR;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Reports.Persistence;
 
 namespace RepairShop.Application.Modules.Reports.Queries;
 
-public sealed class GetProfitReportQueryHandler(IReportsQueryService reportsQueryService)
+internal sealed class GetProfitReportQueryHandler(IReportsQueryService reportsQueryService)
     : IRequestHandler<GetProfitReportQuery, ProfitReportResponse>
 {
     public Task<ProfitReportResponse> Handle(

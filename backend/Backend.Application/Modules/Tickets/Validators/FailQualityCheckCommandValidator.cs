@@ -1,6 +1,9 @@
 using FluentValidation;
+using RepairShop.Application.Modules.Tickets.Commands;
 
-public class FailQualityCheckCommandValidator : AbstractValidator<FailQualityCheckCommand>
+namespace RepairShop.Application.Modules.Tickets.Validators;
+
+internal sealed class FailQualityCheckCommandValidator : AbstractValidator<FailQualityCheckCommand>
 {
     public FailQualityCheckCommandValidator()
     {

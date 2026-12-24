@@ -1,7 +1,9 @@
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using System.Net;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
-using RepairShop.Infrastructure.AI;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -19,9 +21,9 @@ public class AIServiceClientErrorHandlingTests
         catalogMock.Setup(c => c.GetAvailableServicesAsync(It.IsAny<string>())).ReturnsAsync(new List<CatalogServiceItem>());
         catalogMock.Setup(c => c.GetAvailablePartsAsync()).ReturnsAsync(new List<CatalogPartItem>());
 
-        var partRepoMock = new Mock<IPartRepository>();
+        var inventoryReadMock = new Mock<IInventoryReadContract>();
 
-        return new AIServiceClient(httpClient, catalogMock.Object, partRepoMock.Object,
+        return new AIServiceClient(httpClient, catalogMock.Object, inventoryReadMock.Object,
             breaker ?? new AICircuitBreaker(), NullLogger<AIServiceClient>.Instance);
     }
 

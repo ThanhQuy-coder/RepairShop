@@ -1,13 +1,11 @@
-using RepairShop.Application.Common.Interfaces;
 using MediatR;
+using RepairShop.Application.Modules.Reports.Persistence;
 
 namespace RepairShop.Application.Modules.Reports.Queries;
 
-public class GetRevenueReportQueryHandler : IRequestHandler<GetRevenueReportQuery, RevenueReportResponse>
+internal sealed class GetRevenueReportQueryHandler(IReportsQueryService reportsQueryService)
+    : IRequestHandler<GetRevenueReportQuery, RevenueReportResponse>
 {
-    private readonly IReportsQueryService _reportsQueryService;
-    public GetRevenueReportQueryHandler(IReportsQueryService reportsQueryService) => _reportsQueryService = reportsQueryService;
-
     public Task<RevenueReportResponse> Handle(GetRevenueReportQuery request, CancellationToken cancellationToken) =>
-        _reportsQueryService.GetRevenueReportAsync(request.FromDate, request.ToDate, request.GroupBy);
+        reportsQueryService.GetRevenueReportAsync(request.FromDate, request.ToDate, request.GroupBy);
 }

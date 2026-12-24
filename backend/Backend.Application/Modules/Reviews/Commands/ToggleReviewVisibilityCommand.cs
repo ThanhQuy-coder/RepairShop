@@ -1,12 +1,12 @@
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Reviews.Persistence;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Reviews.Commands;
 
 public record ToggleReviewVisibilityCommand(Guid Id, bool IsVisible) : IRequest<Unit>;
 
-public class ToggleReviewVisibilityCommandHandler : IRequestHandler<ToggleReviewVisibilityCommand, Unit>
+internal sealed class ToggleReviewVisibilityCommandHandler : IRequestHandler<ToggleReviewVisibilityCommand, Unit>
 {
     private readonly IReviewRepository _reviewRepository;
     public ToggleReviewVisibilityCommandHandler(IReviewRepository reviewRepository) => _reviewRepository = reviewRepository;

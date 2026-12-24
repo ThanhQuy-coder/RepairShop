@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Inventory.Enums;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
-public class InventoryTransactionSeeder : IDataSeeder
+internal sealed class InventoryTransactionSeeder : IDataSeeder
 {
     private static readonly Guid AdminUserId =
         Guid.Parse("11111111-1111-1111-1111-111111111111");

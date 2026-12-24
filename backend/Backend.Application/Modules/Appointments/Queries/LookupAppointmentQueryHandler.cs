@@ -5,9 +5,11 @@ using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
 
+using RepairShop.Application.Modules.Appointments.Persistence;
+
 namespace RepairShop.Application.Modules.Appointments.Queries;
 
-public sealed class LookupAppointmentQueryHandler(IAppointmentRepository repository)
+internal sealed class LookupAppointmentQueryHandler(IAppointmentRepository repository)
     : IRequestHandler<LookupAppointmentQuery, AppointmentDetailResponse>
 {
     public async Task<AppointmentDetailResponse> Handle(LookupAppointmentQuery request, CancellationToken cancellationToken)
@@ -32,6 +34,8 @@ public sealed class LookupAppointmentQueryHandler(IAppointmentRepository reposit
             appointment.SlotEnd,
             appointment.Status.ToString(),
             appointment.RejectionReason,
-            appointment.CreatedAt);
+            appointment.CreatedAt,
+            appointment.Type,
+            appointment.ParentTicketId);
     }
 }

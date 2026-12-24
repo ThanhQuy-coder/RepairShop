@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Inventory.Persistence;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Modules.Inventory.DTOs;
 using MediatR;
@@ -7,7 +8,7 @@ namespace RepairShop.Application.Modules.Inventory.Queries;
 
 public record GetPartByIdQuery(Guid Id) : IRequest<PartDetailResponse>;
 
-public class GetPartByIdQueryHandler : IRequestHandler<GetPartByIdQuery, PartDetailResponse>
+internal sealed class GetPartByIdQueryHandler : IRequestHandler<GetPartByIdQuery, PartDetailResponse>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;

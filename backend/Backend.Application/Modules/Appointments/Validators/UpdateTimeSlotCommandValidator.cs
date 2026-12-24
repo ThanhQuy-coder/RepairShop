@@ -3,7 +3,7 @@ using RepairShop.Application.Modules.Appointments.Commands;
 
 namespace RepairShop.Application.Modules.Appointments.Validators;
 
-public class UpdateTimeSlotCommandValidator : AbstractValidator<UpdateTimeSlotCommand>
+internal sealed class UpdateTimeSlotCommandValidator : AbstractValidator<UpdateTimeSlotCommand>
 {
     public UpdateTimeSlotCommandValidator()
     {

@@ -1,14 +1,15 @@
 using MediatR;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Diagnostics.DTOs;
+using RepairShop.Application.Modules.Diagnostics.Persistence;
 using RepairShop.Domain.Common.Enums;
+using RepairShop.Domain.Modules.Diagnostics.Entities;
 
 namespace RepairShop.Application.Modules.Diagnostics.Queries;
 
 public record GetDiagnosisSymptomsQuery(DeviceType? DeviceType, bool? IsActive)
     : IRequest<DiagnosisSymptomListResponse>;
 
-public class GetDiagnosisSymptomsQueryHandler
+internal sealed class GetDiagnosisSymptomsQueryHandler
     : IRequestHandler<GetDiagnosisSymptomsQuery, DiagnosisSymptomListResponse>
 {
     private readonly IDiagnosisSymptomRepository _repository;
@@ -22,6 +23,6 @@ public class GetDiagnosisSymptomsQueryHandler
         return new DiagnosisSymptomListResponse(items.Select(ToResponse).ToList());
     }
 
-    internal static DiagnosisSymptomResponse ToResponse(RepairShop.Domain.Modules.Diagnostics.DiagnosisSymptom symptom) =>
+    internal static DiagnosisSymptomResponse ToResponse(DiagnosisSymptom symptom) =>
         new(symptom.Id, symptom.Name, symptom.DeviceType.ToString(), symptom.IsActive, symptom.SortOrder);
 }

@@ -6,6 +6,8 @@ using RepairShop.Application.Modules.Identity.Commands;
 using RepairShop.Application.Modules.Identity.Validators;
 using RepairShop.Application.Modules.Inventory.Commands;
 using RepairShop.Application.Modules.Inventory.Validators;
+using RepairShop.Application.Modules.Quotes.Commands;
+using RepairShop.Application.Modules.Quotes.Validators;
 using RepairShop.Application.Modules.Reviews.Commands;
 using RepairShop.Application.Modules.Reviews.Validators;
 using RepairShop.Application.Modules.Tickets.Commands;
@@ -101,8 +103,10 @@ public class CommandValidatorsTests
             new CreatePartCommand("Ốc vít", "SKU-2", 0, 0, null, null, "con", 0)).IsValid);
         Assert.False(validator.Validate(
             new CreatePartCommand("Pin", "SKU-1", -1, 200, null, "Phone", "cái", 0)).IsValid);
-        Assert.False(validator.Validate(
+        Assert.True(validator.Validate(
             new CreatePartCommand("Pin", "SKU-1", 100, 200, null, "Smartwatch", "cái", 0)).IsValid);
+        Assert.False(validator.Validate(
+            new CreatePartCommand("Pin", "SKU-1", 100, 200, null, "UnknownDevice", "cái", 0)).IsValid);
     }
 
     [Fact]

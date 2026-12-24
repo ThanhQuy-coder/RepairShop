@@ -1,41 +1,55 @@
 using MediatR;
-using RepairShop.Application.Common.Authorization;
+using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Tickets;
-using RepairShop.Application.Modules.Tickets.DTOs;
-using RepairShop.Domain.Common;
+using RepairShop.Application.Modules.Customers.Contracts;
+using RepairShop.Application.Modules.Devices.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Authorization;
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts.Ports;
+using RepairShop.Application.Modules.Tickets.Persistence;
+using RepairShop.Shared.Authorization;
+
+namespace RepairShop.Application.Modules.Tickets.Queries;
 
 public record GetTicketByIdQuery(Guid TicketId) : IRequest<TicketResponse>;
 
-public class GetTicketByIdQueryHandler : IRequestHandler<GetTicketByIdQuery, TicketResponse>
+internal sealed class GetTicketByIdQueryHandler(
+    IRepairTicketRepository ticketRepository,
+    ICustomerLookupContract customerLookup,
+    IDeviceLookupContract deviceLookup,
+    IInventoryReadContract inventoryRead,
+    ICurrentUserService currentUser,
+    ITicketInvoiceLookup invoiceLookup,
+    ITicketReviewLookup reviewLookup)
+    : IRequestHandler<GetTicketByIdQuery, TicketResponse>
 {
-    private readonly IRepairTicketRepository _ticketRepository;
-    private readonly ICustomerRepository _customerRepository;
-    private readonly ICurrentUserService _currentUser;
-
-    public GetTicketByIdQueryHandler(IRepairTicketRepository ticketRepository, ICustomerRepository customerRepository, ICurrentUserService currentUser)
-    {
-        _ticketRepository = ticketRepository;
-        _customerRepository = customerRepository;
-        _currentUser = currentUser;
-    }
-
     public async Task<TicketResponse> Handle(GetTicketByIdQuery request, CancellationToken cancellationToken)
     {
-        var ticket = await _ticketRepository.GetByIdForQueryAsync(request.TicketId)
-            ?? throw new RepairShop.Application.Common.Exceptions.NotFoundException("Phiếu sửa chữa", request.TicketId);
+        var ticket = await ticketRepository.GetByIdForQueryAsync(request.TicketId)
+            ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
 
-        // Phân nhánh ownership theo role của người gọi:
-        if (_currentUser.Role == Roles.Customer)
+        if (currentUser.Role == Roles.Customer)
         {
-            var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer); // Customer A xem Ticket B -> 403
+            var customerForAuth = await customerLookup.GetByUserIdAsync(currentUser.UserId!.Value, cancellationToken);
+            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customerForAuth?.Id);
         }
-        else if (_currentUser.Role == Roles.Technician)
+        else if (currentUser.Role == Roles.Technician)
         {
-            TicketAccessGuard.EnsureCanAccess(ticket, _currentUser); // Technician B xem Ticket của A -> 403
+            TicketAccessGuard.EnsureCanAccess(ticket, currentUser);
         }
 
-        return TicketMapper.ToResponse(ticket);
+        var customer = await customerLookup.GetByIdAsync(ticket.CustomerId, cancellationToken);
+        var device = await deviceLookup.GetByIdAsync(ticket.DeviceId, cancellationToken);
+        var partIds = ticket.TicketParts.Select(tp => tp.PartId).Distinct().ToList();
+        var partsById = partIds.Count > 0
+            ? await inventoryRead.GetPartsByIdsAsync(partIds, cancellationToken)
+            : new Dictionary<Guid, PartSummaryDto>();
+
+        var invoice = await invoiceLookup.GetByTicketIdAsync(ticket.Id, cancellationToken);
+        var review = await reviewLookup.GetByTicketIdAsync(ticket.Id, cancellationToken);
+
+        return TicketMapper.ToResponse(ticket, customer, device, partsById, invoice, review);
     }
 }

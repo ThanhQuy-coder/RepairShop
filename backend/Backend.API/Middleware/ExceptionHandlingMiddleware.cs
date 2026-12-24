@@ -2,7 +2,10 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Modules.Identity.Exceptions;
+using RepairShop.Application.Modules.Tickets.Exceptions;
 using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Inventory.Exceptions;
 using RepairShop.Shared.Models;
 
 namespace RepairShop.API.Middleware;
@@ -84,14 +87,6 @@ public class ExceptionHandlingMiddleware
                 HttpStatusCode.Unauthorized,
                 new ApiErrorResponse { Message = credEx.Message }),
 
-            InvalidTicketTransitionException transitionEx => (
-                HttpStatusCode.Conflict,
-                new ApiErrorResponse { Message = transitionEx.Message }),
-
-            InvalidTicketOperationException operationEx => (
-                HttpStatusCode.Conflict,
-                new ApiErrorResponse { Message = operationEx.Message }),
-
             DbUpdateConcurrencyException => (
                 HttpStatusCode.Conflict,
                 new ApiErrorResponse { Message = "Lịch hẹn đã được xử lý bởi người dùng khác. Vui lòng tải lại dữ liệu." }),
@@ -125,7 +120,16 @@ public class ExceptionHandlingMiddleware
                 HttpStatusCode.Conflict,
                 new ApiErrorResponse { Message = activeTicketEx.Message }),
 
+            ConflictException conflictEx => (
+                HttpStatusCode.Conflict,
+                new ApiErrorResponse { Message = conflictEx.Message }),
+
+            UnauthorizedAppException unauthorizedAppEx => (
+                HttpStatusCode.Unauthorized,
+                new ApiErrorResponse { Message = unauthorizedAppEx.Message }),
+
             ForbiddenException forbiddenEx => (HttpStatusCode.Forbidden, new ApiErrorResponse { Message = forbiddenEx.Message }),
+            UnauthorizedAccessException unauthorizedEx => (HttpStatusCode.Unauthorized, new ApiErrorResponse { Message = unauthorizedEx.Message }),
             _ => (
                 HttpStatusCode.InternalServerError,
                 new ApiErrorResponse { Message = "Đã xảy ra lỗi hệ thống, vui lòng thử lại sau." })

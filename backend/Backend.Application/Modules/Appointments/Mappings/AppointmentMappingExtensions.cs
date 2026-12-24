@@ -1,5 +1,5 @@
-using RepairShop.Application.Modules.Appointments.DTOs;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
+using RepairShop.Domain.Modules.Appointments.Entities;
 
 namespace RepairShop.Application.Modules.Appointments.Mappings;
 

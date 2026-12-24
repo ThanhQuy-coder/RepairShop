@@ -1,25 +1,27 @@
-using RepairShop.Application.Common.Behaviors;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using RepairShop.Application.Modules.Appointments.Services;
+using RepairShop.Application.Common.Behaviors;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Auth;
 
 namespace RepairShop.Application;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddApplication(this IServiceCollection services)
+    public static IServiceCollection AddApplication(this IServiceCollection services) =>
+        services.AddApplicationBuildingBlocks();
+
+    public static IServiceCollection AddApplicationBuildingBlocks(this IServiceCollection services)
     {
-        // Đăng ký MediatR với DI Container
         services.AddMediatR(cfg =>
             cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
 
-        // Đăng ký tất cả các luật kiểm tra (Validators) của FluentValidation
-        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
 
-        // Kích hoạt Validation Pipeline Behavior cho MediatR
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehaviour<,>));
+        services.AddScoped<IPostCommitEventBuffer, PostCommitEventBuffer>();
         services.AddScoped<IOtpGenerator, OtpGenerator>();
 
         return services;

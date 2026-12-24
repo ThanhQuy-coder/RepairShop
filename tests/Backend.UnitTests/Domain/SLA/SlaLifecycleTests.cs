@@ -1,6 +1,7 @@
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.SLA.Entities;
+using RepairShop.Domain.Modules.SLA.Enums;
 using Xunit;
 
 namespace RepairShop.UnitTests.Domain.SLA;

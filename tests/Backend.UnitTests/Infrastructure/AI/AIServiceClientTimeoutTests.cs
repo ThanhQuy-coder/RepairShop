@@ -1,6 +1,8 @@
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
-using RepairShop.Infrastructure.AI;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -52,7 +54,7 @@ public class AIServiceClientTimeoutTests
         catalogMock.Setup(c => c.GetAvailableServicesAsync(It.IsAny<string>())).ReturnsAsync(new List<CatalogServiceItem>());
         catalogMock.Setup(c => c.GetAvailablePartsAsync()).ReturnsAsync(new List<CatalogPartItem>());
 
-        return new AIServiceClient(httpClient, catalogMock.Object, new Mock<IPartRepository>().Object,
+        return new AIServiceClient(httpClient, catalogMock.Object, new Mock<IInventoryReadContract>().Object,
             new AICircuitBreaker(), NullLogger<AIServiceClient>.Instance);
     }
 }

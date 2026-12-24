@@ -1,18 +1,23 @@
 using MediatR;
+using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Tickets.Commands;
+using RepairShop.Application.Modules.Tickets.Authorization;
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Persistence;
 
-public class GetTicketImagesQueryHandler : IRequestHandler<GetTicketImagesQuery, List<TicketImageResponse>>
+namespace RepairShop.Application.Modules.Tickets.Queries;
+
+internal sealed class GetTicketImagesQueryHandler(
+    IRepairTicketRepository ticketRepository,
+    ICurrentUserService currentUser)
+    : IRequestHandler<GetTicketImagesQuery, List<TicketImageResponse>>
 {
-    private readonly IRepairTicketRepository _ticketRepository;
-
-    public GetTicketImagesQueryHandler(IRepairTicketRepository ticketRepository) =>
-        _ticketRepository = ticketRepository;
-
     public async Task<List<TicketImageResponse>> Handle(GetTicketImagesQuery request, CancellationToken cancellationToken)
     {
-        var ticket = await _ticketRepository.GetByIdAsync(request.TicketId)
-            ?? throw new RepairShop.Application.Common.Exceptions.NotFoundException("Phiếu sửa chữa", request.TicketId);
+        var ticket = await ticketRepository.GetByIdAsync(request.TicketId)
+            ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
+
+        TicketAccessGuard.EnsureCanAccess(ticket, currentUser);
 
         return ticket.Images
             .Select(i => new TicketImageResponse(i.Id, i.ImageUrl, i.ImageType.ToString(), i.UploadedAt))

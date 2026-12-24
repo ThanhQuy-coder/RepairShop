@@ -1,10 +1,11 @@
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Customers.DTOs;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Customers.Queries;
 
-public class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery, CustomerResponse>
+internal sealed class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery, CustomerResponse>
 {
     private readonly ICustomerRepository _customerRepository;
 
@@ -14,7 +15,7 @@ public class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery,
     public async Task<CustomerResponse> Handle(GetCustomerByIdQuery request, CancellationToken cancellationToken)
     {
         var customer = await _customerRepository.GetByIdAsync(request.Id)
-            ?? throw new KeyNotFoundException($"Không tìm thấy khách hàng với Id '{request.Id}'.");
+            ?? throw new NotFoundException("Khách hàng", request.Id);
 
         return new CustomerResponse(customer.Id, customer.FullName, customer.Phone, customer.Email,
             customer.Address, customer.CreatedAt);

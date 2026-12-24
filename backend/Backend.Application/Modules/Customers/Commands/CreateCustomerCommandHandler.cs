@@ -1,63 +1,68 @@
+using RepairShop.Shared.Authorization;
+using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts.Events;
 using RepairShop.Application.Modules.Customers.DTOs;
-using RepairShop.Domain.Modules.Customers;
+using RepairShop.Application.Modules.Customers.Persistence;
+using RepairShop.Application.Modules.Identity.Contracts;
+using RepairShop.Domain.Modules.Customers.Entities;
 using MediatR;
-using Microsoft.Extensions.Logging;
-using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Exceptions;
 
 namespace RepairShop.Application.Modules.Customers.Commands;
 
-public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, CustomerResponse>
+internal sealed class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, CustomerResponse>
 {
     private readonly ICustomerRepository _customerRepository;
-    private readonly IUserRepository _userRepository;
-    private readonly ILogger<CreateCustomerCommandHandler> _logger;
-    private readonly IAppointmentRepository _appointmentRepository;
+    private readonly IUserLookupContract _userLookup;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IPublisher _publisher;
 
-    public CreateCustomerCommandHandler(ICustomerRepository customerRepository,
-        ILogger<CreateCustomerCommandHandler> logger,
-        IUserRepository userRepository,
-        IAppointmentRepository appointmentRepository)
+    public CreateCustomerCommandHandler(
+        ICustomerRepository customerRepository,
+        IUserLookupContract userLookup,
+        IUnitOfWork unitOfWork,
+        IPublisher publisher)
     {
         _customerRepository = customerRepository;
-        _userRepository = userRepository;
-        _logger = logger;
-        _appointmentRepository = appointmentRepository;
+        _userLookup = userLookup;
+        _unitOfWork = unitOfWork;
+        _publisher = publisher;
     }
 
     public async Task<CustomerResponse> Handle(CreateCustomerCommand request, CancellationToken cancellationToken)
     {
         var existing = await _customerRepository.GetByPhoneAsync(request.Phone);
         if (existing is not null)
-            throw new InvalidOperationException($"Khách hàng với số điện thoại '{request.Phone}' đã tồn tại.");
+            throw new DomainException($"Khách hàng với số điện thoại '{request.Phone}' đã tồn tại.");
 
         if (request.UserId is not null)
         {
-            var user = await _userRepository.GetByIdAsync(request.UserId.Value)
-                ?? throw new KeyNotFoundException($"Không tìm thấy tài khoản với Id '{request.UserId}'.");
+            var user = await _userLookup.GetByIdAsync(request.UserId.Value, cancellationToken)
+                ?? throw new NotFoundException("Tài khoản", request.UserId.Value);
 
-            if (user.Role?.Name != Roles.Customer)
-                throw new InvalidOperationException($"Tài khoản '{user.Email}' không có vai trò Customer.");
+            if (user.RoleName != Roles.Customer)
+                throw new DomainException($"Tài khoản '{user.Email}' không có vai trò Customer.");
 
             var alreadyLinked = await _customerRepository.GetByUserIdAsync(request.UserId.Value);
             if (alreadyLinked is not null)
-                throw new InvalidOperationException($"Tài khoản '{user.Email}' đã liên kết với 1 hồ sơ khách hàng khác.");
+                throw new DomainException($"Tài khoản '{user.Email}' đã liên kết với 1 hồ sơ khách hàng khác.");
         }
 
         Guid? linkedUserId = request.UserId;
         string? emailUser = request.Email;
         if (linkedUserId is null)
         {
-            var userWithSamePhone = await _userRepository.GetByPhoneAsync(request.Phone);
+            var userWithSamePhone = await _userLookup.GetByPhoneAsync(request.Phone, cancellationToken);
             if (userWithSamePhone is not null)
             {
-                if (userWithSamePhone.Role?.Name != Roles.Customer)
-                    throw new InvalidOperationException(
+                if (userWithSamePhone.RoleName != Roles.Customer)
+                    throw new DomainException(
                         $"Số điện thoại '{request.Phone}' đang thuộc tài khoản không phải Customer.");
 
                 var alreadyLinked = await _customerRepository.GetByUserIdAsync(userWithSamePhone.Id);
                 if (alreadyLinked is not null)
-                    throw new InvalidOperationException(
+                    throw new DomainException(
                         $"Tài khoản '{userWithSamePhone.Email}' đã liên kết với 1 hồ sơ khách hàng khác.");
 
                 linkedUserId = userWithSamePhone.Id;
@@ -68,21 +73,15 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         var customer = new Customer(request.FullName, request.Phone,
             emailUser, request.Address, linkedUserId);
 
-        await _customerRepository.AddAsync(customer);
-        await _customerRepository.SaveChangesAsync();
-
-        var appointmentUpdated = await _appointmentRepository.UpdateCustomerIdAsync(request.Phone, customer.Id);
-
-        if (appointmentUpdated > 0)
+        await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
-            _logger.LogInformation("Cập nhật {Count} cuộc hẹn với số điện thoại {Phone} sang CustomerId: {CustomerId}",
-                appointmentUpdated, request.Phone, customer.Id);
-        }
-        else
-        {
-            _logger.LogInformation("Không tìm thấy cuộc hẹn nào với số điện thoại {Phone} để cập nhật sang CustomerId: {CustomerId}",
-                request.Phone, customer.Id);
-        }
+            await _customerRepository.AddAsync(customer);
+            await _customerRepository.SaveChangesAsync();
+
+            await _publisher.Publish(
+                new CustomerCreatedIntegrationEvent(customer.Id, request.Phone, linkedUserId),
+                cancellationToken);
+        }, cancellationToken);
 
         return new CustomerResponse(customer.Id, customer.FullName, customer.Phone, customer.Email,
             customer.Address, customer.CreatedAt);

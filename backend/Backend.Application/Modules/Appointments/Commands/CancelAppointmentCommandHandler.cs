@@ -3,20 +3,24 @@ using System.Text;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.Mappings;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Appointments.Entities;
 using RepairShop.Domain.Modules.Appointments.Enums;
+
+using RepairShop.Application.Modules.Appointments.Persistence;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;
 
-public class CancelAppointmentCommandHandler : IRequestHandler<CancelAppointmentCommand, AppointmentResponse>
+internal sealed class CancelAppointmentCommandHandler : IRequestHandler<CancelAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _appointments;
-    private readonly ICustomerRepository _customers;
+    private readonly ICustomerLookupContract _customers;
     private readonly ICurrentUserService _currentUser;
 
-    public CancelAppointmentCommandHandler(IAppointmentRepository appointments, ICustomerRepository customers,
+    public CancelAppointmentCommandHandler(IAppointmentRepository appointments, ICustomerLookupContract customers,
         ICurrentUserService currentUser)
     {
         _appointments = appointments;
@@ -30,7 +34,7 @@ public class CancelAppointmentCommandHandler : IRequestHandler<CancelAppointment
             ?? throw new NotFoundException("Lịch hẹn", request.Id);
 
         if (appointment.Status is AppointmentStatus.Cancelled)
-            throw new Exception("Không thể huỷ lịch hẹn ở trạng thái này.");
+            throw new DomainException("Không thể huỷ lịch hẹn ở trạng thái này.");
 
         await EnsureCanCancel(appointment, request);
         appointment.Cancel();

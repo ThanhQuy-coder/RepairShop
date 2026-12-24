@@ -1,19 +1,35 @@
-using RepairShop.Application.Common.Interfaces;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
+using RepairShop.Application.Common.Interfaces;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class UnitOfWork : IUnitOfWork
+internal sealed class UnitOfWork : IUnitOfWork
 {
     private readonly AppDbContext _context;
+    private readonly IPublisher? _publisher;
+    private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
+    private readonly ILogger<UnitOfWork>? _logger;
 
-    public UnitOfWork(AppDbContext context) => _context = context;
+    public UnitOfWork(
+        AppDbContext context,
+        IPublisher? publisher = null,
+        IPostCommitEventBuffer? postCommitEventBuffer = null,
+        ILogger<UnitOfWork>? logger = null)
+    {
+        _context = context;
+        _publisher = publisher;
+        _postCommitEventBuffer = postCommitEventBuffer;
+        _logger = logger;
+    }
 
     /// <summary>
     /// Dùng ExecutionStrategy (không tự BeginTransaction tay) vì Npgsql provider có retry logic
-    /// riêng cho lỗi tạm thời (transient failure) — tự quản lý transaction sẽ xung đột với
-    /// cơ chế retry đó nếu không dùng đúng API này.
+    /// riêng cho lỗi tạm thời (transient failure). Các sự kiện Post-Commit chỉ được phát SAU KHI
+    /// transaction đã CommitAsync thành công.
     /// </summary>
     public async Task ExecuteInTransactionAsync(Func<Task> operation, CancellationToken cancellationToken = default)
     {
@@ -30,9 +46,32 @@ public class UnitOfWork : IUnitOfWork
             }
             catch
             {
+                _postCommitEventBuffer?.Clear();
                 await transaction.RollbackAsync(cancellationToken);
-                throw; // ném lại nguyên vẹn để ExceptionHandlingMiddleware (Task 8) xử lý đúng loại lỗi
+                throw;
             }
         });
+
+        await DispatchPostCommitEventsAsync(cancellationToken);
+    }
+
+    private async Task DispatchPostCommitEventsAsync(CancellationToken cancellationToken)
+    {
+        if (_publisher is null || _postCommitEventBuffer is null)
+            return;
+
+        var events = _postCommitEventBuffer.Drain();
+        foreach (var integrationEvent in events)
+        {
+            try
+            {
+                await _publisher.Publish(integrationEvent, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Lỗi khi phát sự kiện Post-Commit {EventType}.",
+                    integrationEvent.GetType().Name);
+            }
+        }
     }
 }

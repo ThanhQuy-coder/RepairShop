@@ -1,4 +1,4 @@
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.Persistence;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Inventory.Queries;
@@ -7,7 +7,7 @@ public record InventoryDashboardResponse(int TotalParts, int LowStockCount, int 
 
 public record GetInventoryDashboardQuery : IRequest<InventoryDashboardResponse>;
 
-public class GetInventoryDashboardQueryHandler : IRequestHandler<GetInventoryDashboardQuery, InventoryDashboardResponse>
+internal sealed class GetInventoryDashboardQueryHandler : IRequestHandler<GetInventoryDashboardQuery, InventoryDashboardResponse>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;
@@ -21,13 +21,14 @@ public class GetInventoryDashboardQueryHandler : IRequestHandler<GetInventoryDas
     public async Task<InventoryDashboardResponse> Handle(GetInventoryDashboardQuery request, CancellationToken cancellationToken)
     {
         var (parts, total) = await _partRepository.SearchAsync(null, null, 1, 1000);
+        var inventories = await _inventoryRepository.GetByPartIdsAsync(parts.Select(p => p.Id), cancellationToken);
 
         var lowStock = 0;
         var outOfStock = 0;
 
         foreach (var part in parts)
         {
-            var inventory = await _inventoryRepository.GetByPartIdAsync(part.Id);
+            inventories.TryGetValue(part.Id, out var inventory);
             var quantity = inventory?.QuantityOnHand ?? 0;
 
             if (quantity == 0)

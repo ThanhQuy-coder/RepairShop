@@ -1,26 +1,60 @@
-using RepairShop.Domain.Modules.Customers;
-using RepairShop.Domain.Modules.Devices;
-using RepairShop.Domain.Modules.Identity;
-using RepairShop.Domain.Modules.Quotes;
-using RepairShop.Domain.Modules.Tickets;
-using RepairShop.Domain.Modules.Warranty;
-using RepairShop.Domain.Modules.Inventory;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
-using RepairShop.Domain.Modules.Billing;
-using RepairShop.Domain.Modules.Content;
-using RepairShop.Domain.Modules.Reviews;
-using RepairShop.Domain.Modules.Appointments;
-using RepairShop.Domain.Modules.Notifications;
-using RepairShop.Domain.Modules.SLA;
+using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
+using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Domain.Modules.Diagnostics;
-using RepairShop.Domain.Modules.Inspections;
+using RepairShop.Domain.Modules.Appointments.Entities;
+using RepairShop.Domain.Modules.Billing.Entities;
+using RepairShop.Domain.Modules.Catalog.Entities;
+using RepairShop.Domain.Modules.Content.Entities;
+using RepairShop.Domain.Modules.Customers.Entities;
+using RepairShop.Domain.Modules.Devices.Entities;
+using RepairShop.Domain.Modules.Diagnostics.Entities;
+using RepairShop.Domain.Modules.Identity.Entities;
+using RepairShop.Domain.Modules.Inspections.Entities;
+using RepairShop.Domain.Modules.Inventory.Entities;
+using RepairShop.Domain.Modules.Notifications.Entities;
+using RepairShop.Domain.Modules.Quotes.Entities;
+using RepairShop.Domain.Modules.Reviews.Entities;
+using RepairShop.Domain.Modules.SLA.Entities;
+using RepairShop.Domain.Modules.Tickets.Entities;
+using RepairShop.Domain.Modules.Warranty.Entities;
+using RepairShop.Infrastructure.Modules.Appointments.Persistence;
+using RepairShop.Infrastructure.Modules.Billing.Persistence;
+using RepairShop.Infrastructure.Modules.Catalog.Persistence;
+using RepairShop.Infrastructure.Modules.Content.Persistence;
+using RepairShop.Infrastructure.Modules.Customers.Persistence;
+using RepairShop.Infrastructure.Modules.Devices.Persistence;
+using RepairShop.Infrastructure.Modules.Diagnostics.Persistence;
+using RepairShop.Infrastructure.Modules.Identity.Persistence;
+using RepairShop.Infrastructure.Modules.Inspections.Persistence;
+using RepairShop.Infrastructure.Modules.Inventory.Persistence;
+using RepairShop.Infrastructure.Modules.Notifications.Persistence;
+using RepairShop.Infrastructure.Modules.Quotes.Persistence;
+using RepairShop.Infrastructure.Modules.Reviews.Persistence;
+using RepairShop.Infrastructure.Modules.SLA.Persistence;
+using RepairShop.Infrastructure.Modules.Tickets.Persistence;
+using RepairShop.Infrastructure.Modules.Warranty.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext
+internal sealed class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext, IQuotesDbContext, IAppointmentsDbContext, IWarrantyDbContext, ITicketsDbContext
 {
-    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options) { }
+    private readonly IPublisher? _publisher;
+    private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
+    private readonly ILogger<AppDbContext>? _logger;
+
+    public AppDbContext(
+        DbContextOptions<AppDbContext> options,
+        IPublisher? publisher = null,
+        IPostCommitEventBuffer? postCommitEventBuffer = null,
+        ILogger<AppDbContext>? logger = null) : base(options)
+    {
+        _publisher = publisher;
+        _postCommitEventBuffer = postCommitEventBuffer;
+        _logger = logger;
+    }
 
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<User> Users => Set<User>();
@@ -51,7 +85,6 @@ public class AppDbContext : DbContext
     public DbSet<SLAPolicy> SLAPolicies => Set<SLAPolicy>();
     public DbSet<TicketSLA> TicketSLAs => Set<TicketSLA>();
     public DbSet<DiagnosisSymptom> DiagnosisSymptoms => Set<DiagnosisSymptom>();
-    public DbSet<InspectionTemplate> InspectionTemplates => Set<InspectionTemplate>();
     public DbSet<InspectionResult> InspectionResults => Set<InspectionResult>();
     public DbSet<InspectionItemResult> InspectionItemResults => Set<InspectionItemResult>();
 
@@ -62,56 +95,115 @@ public class AppDbContext : DbContext
         modelBuilder.UsePropertyAccessMode(PropertyAccessMode.Field);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        CrossModuleForeignKeyConfiguration.Configure(modelBuilder);
+    }
+
+    public Task AcquirePartLockAsync(Guid partId, CancellationToken cancellationToken = default)
+    {
+        var lockKey = $"inventory_part:{partId:N}";
+        return Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtext({lockKey}))",
+            cancellationToken);
+    }
+
+    public Task AcquireConversionLockAsync(Guid appointmentId, CancellationToken cancellationToken = default) =>
+        Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtext({appointmentId.ToString()}))",
+            cancellationToken);
+
+    public Task AcquireSlotLockAsync(DateOnly date, Guid timeSlotId, CancellationToken cancellationToken = default)
+    {
+        var lockKey = $"{date:yyyyMMdd}:{timeSlotId}";
+        return Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtext({lockKey}))",
+            cancellationToken);
+    }
+
+    public void TrackNewInventoryTransaction(InventoryTransaction transaction) =>
+        Entry(transaction).State = EntityState.Added;
+
+    public void TrackNewImage(TicketImage image) =>
+        Entry(image).State = EntityState.Added;
+
+    public void TrackNewStatusHistory(RepairTicketStatusHistory history) =>
+        Entry(history).State = EntityState.Added;
+
+    public void TrackNewTicketPart(TicketPart ticketPart) =>
+        Entry(ticketPart).State = EntityState.Added;
+
+    public void SetSeedAuditFields(SLAPolicy policy, Guid id, DateTime createdAt, DateTime? updatedAt)
+    {
+        Entry(policy).Property(item => item.Id).CurrentValue = id;
+        Entry(policy).Property(item => item.CreatedAt).CurrentValue = createdAt;
+        Entry(policy).Property(item => item.UpdatedAt).CurrentValue = updatedAt;
     }
 
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
-        await SynchronizeTicketSlaLifecycleAsync(cancellationToken);
-        return await base.SaveChangesAsync(cancellationToken);
+        await DispatchDomainEventsAsync(cancellationToken);
+
+        var result = await base.SaveChangesAsync(cancellationToken);
+
+        // Chỉ flush Post-Commit Events khi không nằm trong transaction tường minh của UnitOfWork.
+        // Nếu có transaction, UnitOfWork chịu trách nhiệm flush ngay sau CommitAsync().
+        if (Database.CurrentTransaction is null)
+        {
+            await DispatchPostCommitEventsAsync(cancellationToken);
+        }
+
+        return result;
     }
 
-    private async Task SynchronizeTicketSlaLifecycleAsync(CancellationToken cancellationToken)
+    private async Task DispatchDomainEventsAsync(CancellationToken cancellationToken)
     {
-        var ticketEntries = ChangeTracker.Entries<RepairTicket>()
-            .Where(entry => entry.State == EntityState.Added ||
-                (entry.State == EntityState.Modified &&
-                 entry.Property(ticket => ticket.StatusId).IsModified))
-            .ToList();
+        if (_publisher is null)
+            return;
 
-        foreach (var entry in ticketEntries)
+        // Vòng lặp tối đa phòng trường hợp event handler phát sinh thêm domain event mới.
+        for (var iteration = 0; iteration < 5; iteration++)
         {
-            var ticket = entry.Entity;
-            var statusCode = ticket.Status?.Code
-                ?? await RepairStatuses.Where(status => status.Id == ticket.StatusId)
-                    .Select(status => status.Code)
-                    .SingleAsync(cancellationToken);
-            var deviceType = ticket.Device?.DeviceType
-                ?? await Devices.Where(device => device.Id == ticket.DeviceId)
-                    .Select(device => device.DeviceType)
-                    .SingleAsync(cancellationToken);
+            var entitiesWithEvents = ChangeTracker.Entries<BaseEntity>()
+                .Select(entry => entry.Entity)
+                .Where(entity => entity.DomainEvents.Count > 0)
+                .ToList();
 
-            if (entry.State == EntityState.Modified)
+            if (entitiesWithEvents.Count == 0)
+                break;
+
+            var domainEvents = entitiesWithEvents
+                .SelectMany(entity => entity.DomainEvents)
+                .ToList();
+
+            foreach (var entity in entitiesWithEvents)
+                entity.ClearDomainEvents();
+
+            foreach (var domainEvent in domainEvents)
             {
-                var activeSlas = await TicketSLAs
-                    .Where(sla => sla.RepairTicketId == ticket.Id &&
-                        sla.Status != SLAStatus.Completed)
-                    .ToListAsync(cancellationToken);
-                foreach (var activeSla in activeSlas)
-                    activeSla.Complete(DateTime.UtcNow);
+                var notificationType = typeof(DomainEventNotification<>).MakeGenericType(domainEvent.GetType());
+                var notification = (INotification)Activator.CreateInstance(notificationType, domainEvent)!;
+                await _publisher.Publish(notification, cancellationToken);
             }
+        }
+    }
 
-            var policy = await SLAPolicies
-                .Where(candidate => candidate.IsActive &&
-                    candidate.StatusCode == statusCode &&
-                    (candidate.DeviceType == deviceType || candidate.DeviceType == null))
-                .OrderByDescending(candidate => candidate.DeviceType.HasValue)
-                .FirstOrDefaultAsync(cancellationToken);
+    private async Task DispatchPostCommitEventsAsync(CancellationToken cancellationToken)
+    {
+        if (_publisher is null || _postCommitEventBuffer is null)
+            return;
 
-            if (policy is not null)
-                TicketSLAs.Add(new TicketSLA(ticket.Id, policy.Id, statusCode,
-                    entry.State == EntityState.Added ? ticket.ReceivedAt : DateTime.UtcNow,
-                    policy.DurationMinutes));
+        var events = _postCommitEventBuffer.Drain();
+        foreach (var integrationEvent in events)
+        {
+            try
+            {
+                await _publisher.Publish(integrationEvent, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogError(ex, "Lỗi khi phát sự kiện Post-Commit {EventType}.",
+                    integrationEvent.GetType().Name);
+            }
         }
     }
 }

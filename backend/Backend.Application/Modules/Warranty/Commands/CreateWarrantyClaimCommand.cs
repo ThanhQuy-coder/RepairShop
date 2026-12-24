@@ -1,6 +1,5 @@
 using MediatR;
-using RepairShop.Application.Modules.Tickets.DTOs;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
 
 namespace RepairShop.Application.Modules.Warranty.Commands;
 

@@ -1,43 +1,42 @@
-using RepairShop.Application.Common.Authorization;
-using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Reviews.Persistence;
+using RepairShop.Application.Modules.Tickets.Contracts;
+using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Reviews.Entities;
 
 namespace RepairShop.Application.Modules.Reviews.Commands;
 
-public class CreateReviewCommandHandler : IRequestHandler<CreateReviewCommand, ReviewResponse>
+internal sealed class CreateReviewCommandHandler(
+    ITicketLookupContract ticketLookup,
+    IReviewRepository reviewRepository,
+    ICurrentUserService currentUser,
+    ILogger<CreateReviewCommandHandler> logger)
+    : IRequestHandler<CreateReviewCommand, ReviewResponse>
 {
-    private readonly IRepairTicketRepository _ticketRepository;
-    private readonly ICustomerRepository _customerRepository;
-    private readonly ICurrentUserService _currentUser;
-    private readonly ILogger<CreateReviewCommandHandler> _logger;
-
-    public CreateReviewCommandHandler(IRepairTicketRepository ticketRepository, ICustomerRepository customerRepository,
-        ICurrentUserService currentUser, ILogger<CreateReviewCommandHandler> logger)
+    public async Task<ReviewResponse> Handle(
+        CreateReviewCommand request, CancellationToken cancellationToken)
     {
-        _ticketRepository = ticketRepository;
-        _customerRepository = customerRepository;
-        _currentUser = currentUser;
-        _logger = logger;
-    }
-
-    public async Task<ReviewResponse> Handle(CreateReviewCommand request, CancellationToken cancellationToken)
-    {
-        var ticket = await _ticketRepository.GetByIdAsync(request.TicketId)
+        var ticket = await ticketLookup.GetAccessSummaryAsync(request.TicketId, cancellationToken)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
 
-        // Ownership: chỉ đánh giá được ticket của chính mình (đúng nguyên tắc Task 4.16)
-        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-        TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer);
+        if (ticket.CustomerUserId is null || ticket.CustomerUserId != currentUser.UserId)
+            throw new ForbiddenException("Bạn không có quyền truy cập phiếu sửa chữa này.");
 
-        // BR-11 enforce trong Domain: chỉ sau DELIVERED, tối đa 1 Review
-        var review = ticket.CreateReview(request.Rating, request.Comment);
-        _ticketRepository.TrackNewReview(review);
+        if (ticket.StatusCode != RepairStatusCodes.Delivered)
+            throw new DomainException("Chỉ đánh giá được sau khi thiết bị đã được bàn giao.");
 
-        await _ticketRepository.SaveChangesAsync();
+        if (await reviewRepository.ExistsByTicketIdAsync(ticket.TicketId, cancellationToken))
+            throw new DomainException("Ticket này đã được đánh giá trước đó.");
 
-        _logger.LogInformation("Ticket {TicketCode} nhận Review {Rating} sao", ticket.TicketCode, request.Rating);
+        var review = new Review(ticket.TicketId, ticket.CustomerId, request.Rating, request.Comment);
+        await reviewRepository.AddAsync(review, cancellationToken);
+        await reviewRepository.SaveChangesAsync();
+
+        logger.LogInformation("Ticket {TicketCode} nhận Review {Rating} sao", ticket.TicketCode, request.Rating);
 
         return new ReviewResponse(review.Id, review.Rating, review.Comment, review.CreatedAt);
     }

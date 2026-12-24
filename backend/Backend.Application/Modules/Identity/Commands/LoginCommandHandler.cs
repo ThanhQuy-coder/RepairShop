@@ -1,11 +1,12 @@
-using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Identity.DTOs;
 using MediatR;
+using RepairShop.Application.Modules.Identity.DTOs;
+using RepairShop.Application.Modules.Identity.Exceptions;
+using RepairShop.Application.Modules.Identity.Persistence;
+using RepairShop.Application.Modules.Identity.Services;
 
 namespace RepairShop.Application.Modules.Identity.Commands;
 
-public class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
+internal sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthResponse>
 {
     private readonly IUserRepository _userRepository;
     private readonly IPasswordHasher _passwordHasher;

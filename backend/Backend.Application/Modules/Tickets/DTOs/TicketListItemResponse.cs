@@ -1,3 +1,5 @@
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+
 namespace RepairShop.Application.Modules.Tickets.DTOs;
 
 // DTO riêng cho danh sách — nhẹ hơn TicketResponse (chi tiết), khớp đúng cột mentor yêu cầu:

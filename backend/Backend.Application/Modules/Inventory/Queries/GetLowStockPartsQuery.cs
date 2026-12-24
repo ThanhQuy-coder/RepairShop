@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Inventory.Persistence;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Inventory.DTOs;
 using MediatR;
@@ -8,7 +9,7 @@ public enum StockFilter { All, LowStock, OutOfStock }
 
 public record GetLowStockPartsQuery(StockFilter Filter) : IRequest<List<PartDetailResponse>>;
 
-public class GetLowStockPartsQueryHandler : IRequestHandler<GetLowStockPartsQuery, List<PartDetailResponse>>
+internal sealed class GetLowStockPartsQueryHandler : IRequestHandler<GetLowStockPartsQuery, List<PartDetailResponse>>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;
@@ -22,11 +23,12 @@ public class GetLowStockPartsQueryHandler : IRequestHandler<GetLowStockPartsQuer
     public async Task<List<PartDetailResponse>> Handle(GetLowStockPartsQuery request, CancellationToken cancellationToken)
     {
         var (parts, _) = await _partRepository.SearchAsync(null, null, 1, 1000);
+        var inventories = await _inventoryRepository.GetByPartIdsAsync(parts.Select(p => p.Id), cancellationToken);
         var result = new List<PartDetailResponse>();
 
         foreach (var part in parts)
         {
-            var inventory = await _inventoryRepository.GetByPartIdAsync(part.Id);
+            inventories.TryGetValue(part.Id, out var inventory);
             var quantity = inventory?.QuantityOnHand ?? 0;
             var isLow = inventory is not null && inventory.IsLowStock(part.MinStockThreshold);
             var isOut = quantity == 0;

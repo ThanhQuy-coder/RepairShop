@@ -1,56 +1,37 @@
 using MediatR;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.Events;
 using RepairShop.Application.Modules.Appointments.Mappings;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Application.Modules.Appointments.Persistence;
+using RepairShop.Application.Modules.Customers.Contracts;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;
 
-public class CompleteAppointmentCommandHandler
+internal sealed class CompleteAppointmentCommandHandler(
+    IAppointmentRepository appointmentRepository,
+    ICustomerLookupContract customerRepository,
+    IPostCommitEventBuffer postCommitEvents)
     : IRequestHandler<CompleteAppointmentCommand, AppointmentResponse>
 {
-    private readonly IAppointmentRepository _appointmentRepository;
-    private readonly ICustomerRepository _customerRepository;
-    private readonly INotificationService _notificationService;
-
-    public CompleteAppointmentCommandHandler(IAppointmentRepository appointmentRepository,
-        ICustomerRepository customerRepository,
-        INotificationService notificationService)
-    {
-        _appointmentRepository = appointmentRepository;
-        _customerRepository = customerRepository;
-        _notificationService = notificationService;
-    }
-
-
     public async Task<AppointmentResponse> Handle(CompleteAppointmentCommand request,
          CancellationToken cancellationToken)
     {
-        var appointment = await _appointmentRepository.GetByIdAsync(request.AppointmentId)
+        var appointment = await appointmentRepository.GetByIdAsync(request.AppointmentId)
             ?? throw new NotFoundException("Lịch hẹn", request.AppointmentId);
 
-        if (appointment == null)
-        {
-            throw new NotFoundException($"Appointment with ID {request.AppointmentId} not found.",
-                request.AppointmentId);
-        }
-
         appointment.MarkComplete();
-        _appointmentRepository.Update(appointment);
-
-        await _appointmentRepository.SaveChangesAsync();
+        appointmentRepository.Update(appointment);
 
         if (appointment.CustomerId is Guid customerId &&
-            await _customerRepository.GetUserIdByCustomerIdAsync(customerId, cancellationToken)
-                is Guid userId)
+            await customerRepository.GetUserIdByCustomerIdAsync(customerId, cancellationToken) is Guid userId)
         {
-            await _notificationService.CreateAsync(userId, "AppointmentCompleted",
-                "Lịch hẹn đã hoàn tất",
-                $"Lịch hẹn của bạn vào ngày {appointment.AppointmentDate:dd/MM/yyyy} đã được hoàn tất.",
-                "Appointment", appointment.Id);
+            postCommitEvents.Enqueue(new AppointmentCompletedNotificationEvent(
+                appointment.Id, userId, appointment.AppointmentDate));
         }
 
+        await appointmentRepository.SaveChangesAsync();
         return appointment.ToResponse();
     }
 }

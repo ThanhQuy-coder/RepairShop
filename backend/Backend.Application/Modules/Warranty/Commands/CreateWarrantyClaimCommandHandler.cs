@@ -1,58 +1,76 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
-using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Appointments.Commands;
-using RepairShop.Application.Modules.Appointments.DTOs;
-using RepairShop.Domain.Modules.Appointments.Enums;
+using RepairShop.Application.Modules.Appointments.Contracts;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts;
+using RepairShop.Application.Modules.Warranty.Persistence;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Warranty.Enums;
+using RepairShop.Shared.Authorization;
 
 namespace RepairShop.Application.Modules.Warranty.Commands;
 
-public class CreateWarrantyClaimCommandHandler(
-    IRepairTicketRepository ticketRepository,
-    ICustomerRepository customerRepository,
-    IAppointmentRepository appointmentRepository,
+internal sealed class CreateWarrantyClaimCommandHandler(
+    ITicketWorkflowContract ticketWorkflow,
+    IWarrantyRepository warrantyRepository,
+    ICustomerLookupContract customerLookup,
+    IAppointmentBookingContract appointmentBooking,
     ICurrentUserService currentUser,
-    IMediator mediator,
     ILogger<CreateWarrantyClaimCommandHandler> logger)
     : IRequestHandler<CreateWarrantyClaimCommand, AppointmentResponse>
 {
     public async Task<AppointmentResponse> Handle(
         CreateWarrantyClaimCommand request, CancellationToken cancellationToken)
     {
-        var parentTicket = await ticketRepository.GetByIdAsync(request.ParentTicketId)
+        var parentTicket = await ticketWorkflow.GetWarrantyContextAsync(request.ParentTicketId, cancellationToken)
             ?? throw new NotFoundException("Phiếu sửa chữa gốc", request.ParentTicketId);
 
         if (currentUser.Role == Roles.Customer)
         {
-            var customer = await customerRepository.GetByUserIdAsync(currentUser.UserId!.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(parentTicket, customer);
+            if (parentTicket.CustomerUserId is null || parentTicket.CustomerUserId != currentUser.UserId)
+                throw new ForbiddenException("Bạn không có quyền truy cập phiếu sửa chữa này.");
         }
 
-        parentTicket.EnsureCanCreateWarrantyClaim();
-        if (await appointmentRepository.HasOpenWarrantyAppointmentAsync(parentTicket.Id))
+        if (parentTicket.StatusCode != RepairStatusCodes.Delivered)
+            throw new DomainException("Chỉ tạo yêu cầu bảo hành cho ticket đã bàn giao.");
+
+        var warranty = await warrantyRepository.GetByTicketIdAsync(parentTicket.TicketId, cancellationToken)
+            ?? throw new DomainException("Ticket này không có thông tin bảo hành.");
+
+        if (warranty.Status == WarrantyStatus.Voided)
+            throw new DomainException("Bảo hành của ticket này đã bị hủy.");
+
+        if (warranty.IsExpired())
+            throw new DomainException("Bảo hành đã hết hạn, không thể tạo yêu cầu bảo hành.");
+
+        if (await appointmentBooking.HasOpenWarrantyAppointmentAsync(parentTicket.TicketId, cancellationToken))
             throw new DomainException("Phiếu này đã có một lịch hẹn bảo hành đang xử lý.");
-        var customerRecord = await customerRepository.GetByIdAsync(parentTicket.CustomerId)
+
+        var customerRecord = await customerLookup.GetByIdAsync(parentTicket.CustomerId, cancellationToken)
             ?? throw new NotFoundException("Khách hàng", parentTicket.CustomerId);
-        var appointment = await mediator.Send(new CreateAppointmentCommand(
-            customerRecord.FullName,
-            customerRecord.Phone,
-            request.AppointmentDate,
-            request.TimeSlotId,
-            parentTicket.CustomerId,
-            parentTicket.Device.DeviceType.ToString(),
-            parentTicket.Device.Brand,
-            parentTicket.Device.Model,
-            request.IssueReported.Trim(),
-            parentTicket.Device.SerialNumber,
-            AppointmentType.WarrantyRevisit,
-            parentTicket.Id), cancellationToken);
+
+        var appointment = await appointmentBooking.CreateAppointmentAsync(
+            new BookAppointmentRequest(
+                customerRecord.FullName,
+                customerRecord.Phone,
+                request.AppointmentDate,
+                request.TimeSlotId,
+                parentTicket.CustomerId,
+                parentTicket.DeviceType,
+                parentTicket.DeviceBrand,
+                parentTicket.DeviceModel,
+                request.IssueReported.Trim(),
+                parentTicket.DeviceSerialNumber,
+                "WarrantyRevisit",
+                parentTicket.TicketId),
+            cancellationToken);
 
         logger.LogInformation("Tạo lịch hẹn bảo hành {AppointmentId} cho ticket gốc {ParentTicketId}.",
-            appointment.Id, parentTicket.Id);
+            appointment.Id, parentTicket.TicketId);
         return appointment;
     }
 }

@@ -1,12 +1,14 @@
+using RepairShop.Application.Modules.Inventory.Persistence;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Inventory.DTOs;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Inventory.Entities;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace RepairShop.Application.Modules.Inventory.Commands;
 
-public class CreatePartCommandHandler : IRequestHandler<CreatePartCommand, PartDetailResponse>
+internal sealed class CreatePartCommandHandler : IRequestHandler<CreatePartCommand, PartDetailResponse>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;
@@ -24,7 +26,7 @@ public class CreatePartCommandHandler : IRequestHandler<CreatePartCommand, PartD
     {
         var existing = await _partRepository.GetBySkuAsync(request.Sku);
         if (existing is not null)
-            throw new InvalidOperationException($"Linh kiện với SKU '{request.Sku}' đã tồn tại.");
+            throw new DomainException($"Linh kiện với SKU '{request.Sku}' đã tồn tại.");
 
         var part = new Part(request.Name, request.Sku, request.CostPrice, request.UnitPrice,
             request.Category, request.CompatibleDeviceType, request.Unit, request.MinStockThreshold);
@@ -34,7 +36,7 @@ public class CreatePartCommandHandler : IRequestHandler<CreatePartCommand, PartD
 
         // Mỗi Part mới bắt buộc có đúng 1 dòng Inventory (BR-14: 1-1) — khởi tạo QuantityOnHand = 0,
         // Task 7.3 (nhập kho) sẽ là nơi đầu tiên cộng số lượng vào.
-        var inventory = new Domain.Modules.Inventory.Inventory(part.Id);
+        var inventory = new Domain.Modules.Inventory.Entities.Inventory(part.Id);
         await _inventoryRepository.AddAsync(inventory);
         await _inventoryRepository.SaveChangesAsync();
 

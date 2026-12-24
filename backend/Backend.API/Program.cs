@@ -4,8 +4,26 @@ using Microsoft.OpenApi;
 using RepairShop.API.Hubs;
 using RepairShop.API.Middleware;
 using RepairShop.Application;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Infrastructure;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
+using RepairShop.Infrastructure.Modules.Appointments;
+using RepairShop.Infrastructure.Modules.Billing;
+using RepairShop.Infrastructure.Modules.Catalog;
+using RepairShop.Infrastructure.Modules.Content;
+using RepairShop.Infrastructure.Modules.Customers;
+using RepairShop.Infrastructure.Modules.Devices;
+using RepairShop.Infrastructure.Modules.Diagnostics;
+using RepairShop.Infrastructure.Modules.Identity;
+using RepairShop.Infrastructure.Modules.Inspections;
+using RepairShop.Infrastructure.Modules.Inventory;
+using RepairShop.Infrastructure.Modules.Notifications;
+using RepairShop.Infrastructure.Modules.Quotes;
+using RepairShop.Infrastructure.Modules.Reports;
+using RepairShop.Infrastructure.Modules.Reviews;
+using RepairShop.Infrastructure.Modules.SLA;
+using RepairShop.Infrastructure.Modules.Tickets;
+using RepairShop.Infrastructure.Modules.Warranty;
 using Serilog;
 using RepairShop.Infrastructure.Persistence.Seeders;
 
@@ -22,8 +40,26 @@ try
     builder.Host.UseSerilog((context, services, configuration) =>
         configuration.ReadFrom.Configuration(context.Configuration));
 
-    builder.Services.AddApplication();
-    builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddApplicationBuildingBlocks();
+    builder.Services.AddSharedInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+    builder.Services.AddIdentityModule();
+    builder.Services.AddContentModule();
+    builder.Services.AddCatalogModule();
+    builder.Services.AddDiagnosticsModule();
+    builder.Services.AddNotificationsModule();
+    builder.Services.AddInventoryModule();
+    builder.Services.AddCustomersModule();
+    builder.Services.AddDevicesModule();
+    builder.Services.AddSlaModule();
+    builder.Services.AddInspectionsModule();
+    builder.Services.AddBillingModule();
+    builder.Services.AddReviewsModule();
+    builder.Services.AddQuotesModule();
+    builder.Services.AddAppointmentsModule();
+    builder.Services.AddWarrantyModule();
+    builder.Services.AddTicketsModule();
+    builder.Services.AddReportsModule();
+    builder.Services.AddAiAdvisoryModule(builder.Configuration);
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {
         options.MultipartBodyLengthLimit = 5 * 1024 * 1024; // 5MB
@@ -51,9 +87,12 @@ try
 
     builder.Services.AddRateLimiter(options =>
     {
+        var isIntegrationTest = builder.Configuration["IntegrationTesting"] == "true";
+        var testingLimit = isIntegrationTest ? 1_000_000 : 20;
+
         options.AddFixedWindowLimiter("PublicTrackingPolicy", opt =>
         {
-            opt.PermitLimit = 20;             // tối đa 20 request
+            opt.PermitLimit = testingLimit;   // không làm cạn quota khi chạy integration test
             opt.Window = TimeSpan.FromMinutes(1);
             opt.QueueLimit = 0;               // vượt quá -> từ chối ngay, không xếp hàng
         });
@@ -62,7 +101,7 @@ try
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 5,
+                    PermitLimit = isIntegrationTest ? 1_000_000 : 5,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));
@@ -72,7 +111,7 @@ try
                 context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                 _ => new FixedWindowRateLimiterOptions
                 {
-                    PermitLimit = 10,
+                    PermitLimit = isIntegrationTest ? 1_000_000 : 10,
                     Window = TimeSpan.FromMinutes(1),
                     QueueLimit = 0
                 }));

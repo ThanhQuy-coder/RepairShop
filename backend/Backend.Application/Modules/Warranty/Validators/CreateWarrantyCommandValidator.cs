@@ -1,6 +1,9 @@
-using FluentValidation;
+﻿using FluentValidation;
+using RepairShop.Application.Modules.Warranty.Commands;
 
-public class CreateWarrantyCommandValidator : AbstractValidator<CreateWarrantyCommand>
+namespace RepairShop.Application.Modules.Warranty.Validators;
+
+internal sealed class CreateWarrantyCommandValidator : AbstractValidator<CreateWarrantyCommand>
 {
     public CreateWarrantyCommandValidator()
     {

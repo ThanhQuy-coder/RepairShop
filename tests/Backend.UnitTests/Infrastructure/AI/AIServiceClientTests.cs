@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -5,9 +6,11 @@ using System.Net.Http.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
-using RepairShop.Domain.Modules.Inventory;
-using RepairShop.Infrastructure.AI;
+using RepairShop.Domain.Modules.Inventory.Entities;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -40,15 +43,16 @@ public class AIServiceClientTests
         // await _partRepository.GetByIdAsync(...) khi re-verify Part trong ValidateAndMapAsync.
         // Nếu không Setup, Moq mặc định trả về Task với giá trị default (null cho Part?),
         // khiến logic "freshPart is null -> discard" luôn kích hoạt sai, làm rỗng hết suggestion.
-        var partRepoMock = new Mock<IPartRepository>();
-        partRepoMock
-            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>()))
-            .ReturnsAsync((Guid id) => new Part("Pin iPhone 13", "SKU-001", 200000m, 350000m, null, null)); // trả về Part "tồn tại" cho mọi Guid hợp lệ
+        var inventoryReadMock = new Mock<IInventoryReadContract>();
+        inventoryReadMock
+            .Setup(r => r.GetPartByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid id, CancellationToken _) => new PartSummaryDto(
+                id, "Pin iPhone 13", "SKU-001", null, null, 200000m, 350000m, "cái", 0, true, false));
 
         return new AIServiceClient(
             httpClient,
             catalogMock.Object,
-            partRepoMock.Object,
+            inventoryReadMock.Object,
             breaker ?? new AICircuitBreaker(),
             NullLogger<AIServiceClient>.Instance);
     }

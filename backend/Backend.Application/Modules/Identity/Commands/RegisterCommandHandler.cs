@@ -1,35 +1,38 @@
-using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Identity.DTOs;
-using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Identity;
 using MediatR;
+using RepairShop.Application.Modules.Identity.Contracts.Events;
+using RepairShop.Application.Modules.Identity.DTOs;
+using RepairShop.Application.Modules.Identity.Exceptions;
+using RepairShop.Application.Modules.Identity.Persistence;
+using RepairShop.Application.Modules.Identity.Services;
+using RepairShop.Domain.Modules.Identity.Entities;
+using RepairShop.Shared.Authorization;
 
 namespace RepairShop.Application.Modules.Identity.Commands;
 
-public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthResponse>
+internal sealed class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthResponse>
 {
     private readonly IUserRepository _userRepository;
     private readonly IRoleRepository _roleRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly IPublisher _publisher;
 
-    public RegisterCommandHandler(IUserRepository userRepository, IRoleRepository roleRepository,
-        IPasswordHasher passwordHasher, IJwtTokenGenerator jwtTokenGenerator,
-        ICustomerRepository customerRepository)
+    public RegisterCommandHandler(
+        IUserRepository userRepository,
+        IRoleRepository roleRepository,
+        IPasswordHasher passwordHasher,
+        IJwtTokenGenerator jwtTokenGenerator,
+        IPublisher publisher)
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
         _passwordHasher = passwordHasher;
         _jwtTokenGenerator = jwtTokenGenerator;
-        _customerRepository = customerRepository;
+        _publisher = publisher;
     }
 
     public async Task<AuthResponse> Handle(RegisterCommand request, CancellationToken cancellationToken)
     {
-        // Lỗi FORMAT (email rỗng, sai định dạng...) đã bị chặn ở Validation Pipeline trước khi tới đây.
-        // Ở đây chỉ còn lỗi NGHIỆP VỤ (email đã tồn tại) — 2 loại lỗi này tách biệt có chủ đích.
         var existing = await _userRepository.GetByEmailAsync(request.Email);
         if (existing is not null)
             throw new EmailAlreadyExistsException(request.Email);
@@ -42,19 +45,10 @@ public class RegisterCommandHandler : IRequestHandler<RegisterCommand, AuthRespo
 
         await _userRepository.AddAsync(user);
 
-        if (!string.IsNullOrWhiteSpace(request.Phone))
-        {
-            var customer = await _customerRepository.GetByPhoneAsync(request.Phone);
-            if (customer is not null)
-            {
-                if (customer.UserId is not null)
-                    throw new InvalidOperationException(
-                        "Số điện thoại này đã được liên kết với một tài khoản Customer khác.");
-
-                customer.LinkUser(user.Id);
-                _customerRepository.Update(customer);
-            }
-        }
+        // Pre-Commit Integration Event: Customers tự liên kết hồ sơ khách vãng lai trùng SĐT trong cùng giao dịch.
+        await _publisher.Publish(
+            new UserRegisteredIntegrationEvent(user.Id, user.FullName, user.Email, user.Phone),
+            cancellationToken);
 
         await _userRepository.SaveChangesAsync();
 

@@ -1,4 +1,4 @@
-using RepairShop.Domain.Common.Enums;
+using RepairShop.Domain.Modules.SLA.Enums;
 
 namespace RepairShop.Application.Modules.SLA.DTOs;
 

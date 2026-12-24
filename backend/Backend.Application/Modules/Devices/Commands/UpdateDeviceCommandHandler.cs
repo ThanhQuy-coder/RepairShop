@@ -1,12 +1,12 @@
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Devices.Persistence;
 using RepairShop.Application.Modules.Devices.DTOs;
 using RepairShop.Domain.Common.Exceptions;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Devices.Commands;
 
-public class UpdateDeviceCommandHandler : IRequestHandler<UpdateDeviceCommand, DeviceResponse>
+internal sealed class UpdateDeviceCommandHandler : IRequestHandler<UpdateDeviceCommand, DeviceResponse>
 {
     private readonly IDeviceRepository _deviceRepository;
     private readonly IDeviceModelRepository? _deviceModelRepository;
@@ -22,7 +22,7 @@ public class UpdateDeviceCommandHandler : IRequestHandler<UpdateDeviceCommand, D
     public async Task<DeviceResponse> Handle(UpdateDeviceCommand request, CancellationToken cancellationToken)
     {
         var device = await _deviceRepository.GetByIdAsync(request.Id)
-            ?? throw new KeyNotFoundException($"Không tìm thấy thiết bị với Id '{request.Id}'.");
+            ?? throw new NotFoundException("Thiết bị", request.Id);
 
         var brandName = request.Brand;
         var modelName = request.Model;

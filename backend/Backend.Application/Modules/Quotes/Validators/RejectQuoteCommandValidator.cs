@@ -1,6 +1,9 @@
 using FluentValidation;
+using RepairShop.Application.Modules.Quotes.Commands;
 
-public class RejectQuoteCommandValidator : AbstractValidator<RejectQuoteCommand>
+namespace RepairShop.Application.Modules.Quotes.Validators;
+
+internal sealed class RejectQuoteCommandValidator : AbstractValidator<RejectQuoteCommand>
 {
     public RejectQuoteCommandValidator()
     {

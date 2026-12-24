@@ -1,7 +1,7 @@
 using MediatR;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
 
-namespace RepairShop.Domain.Modules.Appointments;
+namespace RepairShop.Application.Modules.Appointments.Commands;
 
 public record class ArriveAppointmentCommand(Guid AppointmentId) 
     : IRequest<AppointmentResponse>;

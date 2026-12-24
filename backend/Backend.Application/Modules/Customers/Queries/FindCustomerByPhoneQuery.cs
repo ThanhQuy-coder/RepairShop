@@ -1,12 +1,12 @@
 using MediatR;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Customers.DTOs;
 
 namespace RepairShop.Application.Modules.Customers.Queries;
 
 public record FindCustomerByPhoneQuery(string Phone) : IRequest<CustomerResponse?>;
 
-public class FindCustomerByPhoneQueryHandler : 
+internal sealed class FindCustomerByPhoneQueryHandler : 
     IRequestHandler<FindCustomerByPhoneQuery, CustomerResponse?>
 {
     private readonly ICustomerRepository _customerRepository;

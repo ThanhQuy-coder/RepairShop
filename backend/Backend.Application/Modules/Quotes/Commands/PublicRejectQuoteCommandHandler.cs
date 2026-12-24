@@ -2,45 +2,37 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Tickets.DTOs;
+using RepairShop.Application.Modules.Quotes.Persistence;
+using RepairShop.Application.Modules.Tickets.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
 
 namespace RepairShop.Application.Modules.Quotes.Commands;
 
-public class PublicRejectQuoteCommandHandler : IRequestHandler<PublicRejectQuoteCommand, PublicQuoteDto>
+internal sealed class PublicRejectQuoteCommandHandler(
+    ITicketWorkflowContract ticketWorkflow,
+    IQuoteRepository quoteRepository,
+    ICurrentUserService currentUser,
+    IUnitOfWork unitOfWork,
+    ILogger<PublicRejectQuoteCommandHandler> logger)
+    : IRequestHandler<PublicRejectQuoteCommand, PublicQuoteDto>
 {
-    private readonly IRepairTicketRepository _ticketRepository;
-    private readonly ICurrentUserService _currentUser;
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly ILogger<PublicRejectQuoteCommandHandler> _logger;
-
-    public PublicRejectQuoteCommandHandler(
-        IRepairTicketRepository ticketRepository,
-        ICurrentUserService currentUser,
-        IUnitOfWork unitOfWork,
-        ILogger<PublicRejectQuoteCommandHandler> logger)
-    {
-        _ticketRepository = ticketRepository;
-        _currentUser = currentUser;
-        _unitOfWork = unitOfWork;
-        _logger = logger;
-    }
-
     public async Task<PublicQuoteDto> Handle(PublicRejectQuoteCommand request, CancellationToken cancellationToken)
     {
         var ticketCode = request.TicketCode.Trim().ToUpperInvariant();
-        var ticket = await _ticketRepository.GetByTicketCodeForQuoteActionAsync(ticketCode)
+        var ticket = await ticketWorkflow.GetQuoteWorkflowContextByCodeAsync(ticketCode, cancellationToken)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketCode);
 
-        PublicQuoteActionHelper.EnsureCanRespond(ticket, _currentUser, request.Phone);
-        var quote = PublicQuoteActionHelper.FindLatestActionableQuote(ticket, request.QuoteId);
+        PublicQuoteActionHelper.EnsureCanRespond(ticket, currentUser, request.Phone);
+        var quotes = await quoteRepository.GetByTicketIdAsync(ticket.TicketId, cancellationToken);
+        var quote = PublicQuoteActionHelper.FindLatestActionableQuote(ticket, quotes, request.QuoteId);
 
-        await _unitOfWork.ExecuteInTransactionAsync(async () =>
+        await unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             quote.Reject(request.RejectReason.Trim());
-            await _ticketRepository.SaveChangesAsync();
+            await quoteRepository.SaveChangesAsync();
         }, cancellationToken);
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Public tracking reject Quote {QuoteId} cho Ticket {TicketCode}, sẵn sàng cho NEEDS_REQUOTE",
             quote.Id, ticket.TicketCode);
 

@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using RepairShop.Domain.Modules.Content;
+using RepairShop.Domain.Modules.Catalog.Entities;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
-public class ServiceCatalogSeeder : IDataSeeder
+internal sealed class ServiceCatalogSeeder : IDataSeeder
 {
     private readonly AppDbContext _context;
 

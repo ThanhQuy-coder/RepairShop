@@ -1,18 +1,17 @@
 using RepairShop.Application.Modules.AIAdvisory.Commands.GetAIAdvice;
+using RepairShop.Domain.Common.Enums;
 using FluentValidation;
 
 namespace RepairShop.Application.Modules.AIAdvisory.Validators;
 
-public class GetAIAdviceCommandValidator : AbstractValidator<GetAIAdviceCommand>
+internal sealed class GetAIAdviceCommandValidator : AbstractValidator<GetAIAdviceCommand>
 {
-    private static readonly string[] ValidDeviceTypes = ["Phone", "Laptop", "Electronics"];
-
     public GetAIAdviceCommandValidator()
     {
         RuleFor(x => x.DeviceType)
             .NotEmpty()
-            .Must(t => ValidDeviceTypes.Contains(t, StringComparer.OrdinalIgnoreCase))
-            .WithMessage("DeviceType phải là Phone, Laptop hoặc Electronics.");
+            .Must(t => Enum.TryParse<DeviceType>(t, ignoreCase: true, out _))
+            .WithMessage($"DeviceType phải là một trong các giá trị: {string.Join(", ", Enum.GetNames<DeviceType>())}.");
 
         RuleFor(x => x.Brand).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Model).NotEmpty().MaximumLength(100);

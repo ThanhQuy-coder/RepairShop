@@ -1,11 +1,11 @@
 using FluentValidation;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Devices.DTOs;
+using RepairShop.Application.Modules.Devices.Persistence;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Devices;
+using RepairShop.Domain.Modules.Devices.Entities;
 
 namespace RepairShop.Application.Modules.Devices;
 
@@ -37,7 +37,7 @@ public record ToggleBrandActiveCommand(Guid Id, bool IsActive) : IRequest<BrandR
 
 public record DeleteBrandCommand(Guid Id) : IRequest<Unit>;
 
-public class CreateBrandCommandValidator : AbstractValidator<CreateBrandCommand>
+internal sealed class CreateBrandCommandValidator : AbstractValidator<CreateBrandCommand>
 {
     public CreateBrandCommandValidator()
     {
@@ -58,7 +58,7 @@ public class CreateBrandCommandValidator : AbstractValidator<CreateBrandCommand>
     }
 }
 
-public class UpdateBrandCommandValidator : AbstractValidator<UpdateBrandCommand>
+internal sealed class UpdateBrandCommandValidator : AbstractValidator<UpdateBrandCommand>
 {
     public UpdateBrandCommandValidator()
     {
@@ -81,7 +81,7 @@ public class UpdateBrandCommandValidator : AbstractValidator<UpdateBrandCommand>
     }
 }
 
-public class BrandHandlers :
+internal sealed class BrandHandlers :
     IRequestHandler<GetBrandsQuery, BrandListResponse>,
     IRequestHandler<GetBrandByIdQuery, BrandResponse>,
     IRequestHandler<CreateBrandCommand, BrandResponse>,

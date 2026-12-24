@@ -1,10 +1,12 @@
+using MediatR;
+using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Identity.DTOs;
-using MediatR;
+using RepairShop.Application.Modules.Identity.Persistence;
 
 namespace RepairShop.Application.Modules.Identity.Queries;
 
-public class GetProfileQueryHandler : IRequestHandler<GetProfileQuery, UserProfileResponse>
+internal sealed class GetProfileQueryHandler : IRequestHandler<GetProfileQuery, UserProfileResponse>
 {
     private readonly IUserRepository _userRepository;
     private readonly ICurrentUserService _currentUserService;
@@ -21,7 +23,7 @@ public class GetProfileQueryHandler : IRequestHandler<GetProfileQuery, UserProfi
             ?? throw new UnauthorizedAccessException("Không xác định được người dùng từ token.");
 
         var user = await _userRepository.GetByIdAsync(userId)
-            ?? throw new KeyNotFoundException("Không tìm thấy người dùng.");
+            ?? throw new NotFoundException("Người dùng", userId);
 
         return new UserProfileResponse(user.Id, user.FullName, user.Email, user.Phone,
             user.Role?.Name ?? "Unknown", user.IsActive);

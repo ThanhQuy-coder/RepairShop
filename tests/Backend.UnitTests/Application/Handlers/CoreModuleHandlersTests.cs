@@ -1,19 +1,31 @@
+using RepairShop.Shared.Authorization;
+using MediatR;
 using Moq;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Billing.Commands;
+using RepairShop.Application.Modules.Billing.Persistence;
 using RepairShop.Application.Modules.Identity.Commands;
+using RepairShop.Application.Modules.Identity.Contracts.Events;
+using RepairShop.Application.Modules.Identity.Exceptions;
+using RepairShop.Application.Modules.Identity.Persistence;
+using RepairShop.Application.Modules.Identity.Services;
 using RepairShop.Application.Modules.Inspections;
+using RepairShop.Application.Modules.Inspections.Persistence;
+using RepairShop.Application.Modules.Quotes.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Billing;
+using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Billing.Enums;
-using RepairShop.Domain.Modules.Customers;
-using RepairShop.Domain.Modules.Identity;
-using RepairShop.Domain.Modules.Inspections;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Customers.Entities;
+using RepairShop.Domain.Modules.Identity.Entities;
+using RepairShop.Domain.Modules.Inspections.Entities;
+using RepairShop.Domain.Modules.Inspections.Enums;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using Xunit;
 
 namespace RepairShop.UnitTests.Application.Handlers;
@@ -33,7 +45,6 @@ public class CoreModuleHandlersTests
         var quote = new Quote(ticket.Id, "Báo giá cụm sạc", staffId);
         quote.AddItem(QuoteItemType.Service, "Thay cụm sạc", 1, 450000m, serviceId: Guid.NewGuid());
         if (approveQuote) quote.Approve();
-        ticket.AttachQuote(quote);
 
         ticket.SubmitQuote(Status(4, RepairStatusCodes.WaitingApproval), staffId);
         ticket.ApproveQuote(Status(5, RepairStatusCodes.InRepair), staffId);
@@ -92,54 +103,65 @@ public class CoreModuleHandlersTests
         var roleRepo = new Mock<IRoleRepository>();
         var hasher = new Mock<IPasswordHasher>();
         var jwt = new Mock<IJwtTokenGenerator>();
-        var custRepo = new Mock<ICustomerRepository>();
+        var publisher = new Mock<IPublisher>();
 
         var existing = new User("Exist", "dup@test.com", "hash", 4, "0901112223");
         userRepo.Setup(r => r.GetByEmailAsync("dup@test.com")).ReturnsAsync(existing);
 
-        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, custRepo.Object);
+        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, publisher.Object);
         await Assert.ThrowsAsync<EmailAlreadyExistsException>(
             () => handler.Handle(new RegisterCommand("New", "dup@test.com", "Pass@123", "0901112223"), CancellationToken.None));
     }
 
     [Fact]
-    public async Task Register_WhenMatchingWalkInCustomerByPhone_ShouldAutoLinkCustomerAndReturnToken()
+    public async Task Register_WhenMatchingWalkInCustomerByPhone_ShouldPublishUserRegisteredEventAndReturnToken()
     {
         var userRepo = new Mock<IUserRepository>();
         var roleRepo = new Mock<IRoleRepository>();
         var hasher = new Mock<IPasswordHasher>();
         var jwt = new Mock<IJwtTokenGenerator>();
-        var custRepo = new Mock<ICustomerRepository>();
+        var publisher = new Mock<IPublisher>();
 
         var role = new Role(4, Roles.Customer, "Khách hàng");
-        var walkInCustomer = new Customer("Khach WalkIn", "0909998887", null, null, null);
 
         userRepo.Setup(r => r.GetByEmailAsync("new@test.com")).ReturnsAsync((User?)null);
         roleRepo.Setup(r => r.GetByNameAsync(Roles.Customer)).ReturnsAsync(role);
         hasher.Setup(h => h.Hash("Pass@123")).Returns("hashed-pw");
-        custRepo.Setup(c => c.GetByPhoneAsync("0909998887")).ReturnsAsync(walkInCustomer);
         jwt.Setup(j => j.GenerateAccessToken(It.IsAny<User>(), Roles.Customer, "0909998887")).Returns("new-jwt");
 
-        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, custRepo.Object);
+        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, publisher.Object);
         var res = await handler.Handle(new RegisterCommand("Khach WalkIn", "new@test.com", "Pass@123", "0909998887"), CancellationToken.None);
 
         Assert.Equal("new-jwt", res.AccessToken);
-        Assert.Equal(res.userId, walkInCustomer.UserId);
-        custRepo.Verify(c => c.Update(walkInCustomer), Times.Once);
+        publisher.Verify(p => p.Publish(
+            It.Is<UserRegisteredIntegrationEvent>(e =>
+                e.UserId == res.userId &&
+                e.Email == "new@test.com" &&
+                e.Phone == "0909998887"),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task CreateInvoice_ShouldCreateFromApprovedQuote_AndRejectWhenNoApprovedQuote()
     {
-        var ticketRepo = new Mock<IRepairTicketRepository>();
+        var ticketLookup = new Mock<ITicketLookupContract>();
+        var quoteLookup = new Mock<IQuoteLookupContract>();
+        var invoiceRepo = new Mock<IInvoiceRepository>();
         var currentUser = new Mock<ICurrentUserService>();
         var staffId = Guid.NewGuid();
         var techId = Guid.NewGuid();
         currentUser.Setup(u => u.UserId).Returns(staffId);
 
         var unapprovedTicket = CreateReadyForPickupTicketWithQuote(staffId, techId, approveQuote: false);
-        ticketRepo.Setup(r => r.GetByIdAsync(unapprovedTicket.Id)).ReturnsAsync(unapprovedTicket);
-        var handler = new CreateInvoiceCommandHandler(ticketRepo.Object, currentUser.Object);
+        ticketLookup.Setup(r => r.GetAccessSummaryAsync(unapprovedTicket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketAccessSummaryDto(unapprovedTicket.Id, unapprovedTicket.TicketCode, RepairStatusCodes.ReadyForPickup, unapprovedTicket.CustomerId, null, techId, DeviceType.Phone));
+        quoteLookup.Setup(q => q.GetApprovedByTicketIdAsync(unapprovedTicket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ApprovedQuoteSummaryDto?)null);
+        invoiceRepo.Setup(r => r.ExistsByTicketIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var handler = new CreateInvoiceCommandHandler(
+            ticketLookup.Object, quoteLookup.Object, invoiceRepo.Object, currentUser.Object);
 
         // Chưa có quote được duyệt -> DomainException
         var ex = await Assert.ThrowsAsync<DomainException>(
@@ -148,12 +170,16 @@ public class CoreModuleHandlersTests
 
         // Có quote được duyệt -> tạo Invoice đúng tổng tiền
         var approvedTicket = CreateReadyForPickupTicketWithQuote(staffId, techId, approveQuote: true);
-        ticketRepo.Setup(r => r.GetByIdAsync(approvedTicket.Id)).ReturnsAsync(approvedTicket);
+        ticketLookup.Setup(r => r.GetAccessSummaryAsync(approvedTicket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketAccessSummaryDto(approvedTicket.Id, approvedTicket.TicketCode, RepairStatusCodes.ReadyForPickup, approvedTicket.CustomerId, null, techId, DeviceType.Phone));
+        quoteLookup.Setup(q => q.GetApprovedByTicketIdAsync(approvedTicket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApprovedQuoteSummaryDto(Guid.NewGuid(), 450000m));
 
         var invoiceRes = await handler.Handle(new CreateInvoiceCommand(approvedTicket.Id, "Transfer"), CancellationToken.None);
         Assert.Equal(450000m, invoiceRes.TotalAmount);
         Assert.Equal("Transfer", invoiceRes.PaymentMethod);
-        ticketRepo.Verify(r => r.TrackNewInvoice(It.IsAny<Invoice>()), Times.Once);
+        invoiceRepo.Verify(r => r.AddAsync(It.IsAny<Invoice>(), It.IsAny<CancellationToken>()), Times.Once);
+        invoiceRepo.Verify(r => r.SaveChangesAsync(), Times.Once);
     }
 
     [Fact]
@@ -163,7 +189,7 @@ public class CoreModuleHandlersTests
         var staffId = Guid.NewGuid();
         var techId = Guid.NewGuid();
         var ticket = CreateReadyForPickupTicketWithQuote(staffId, techId, approveQuote: true);
-        var invoice = ticket.CreateInvoice(PaymentMethod.Cash, 450000m, staffId);
+        var invoice = new Invoice(ticket.Id, null, 450000m, PaymentMethod.Cash, staffId);
         invoiceRepo.Setup(r => r.GetByIdAsync(invoice.Id)).ReturnsAsync(invoice);
 
         var handler = new MarkInvoicePaidCommandHandler(invoiceRepo.Object);
@@ -180,7 +206,7 @@ public class CoreModuleHandlersTests
     [Fact]
     public async Task SaveInspection_ShouldValidateRequiredNotes_AndSaveValidChecklist()
     {
-        var ticketRepo = new Mock<IRepairTicketRepository>();
+        var ticketLookup = new Mock<ITicketLookupContract>();
         var inspectionRepo = new Mock<IInspectionRepository>();
         var currentUser = new Mock<ICurrentUserService>();
 
@@ -191,9 +217,10 @@ public class CoreModuleHandlersTests
         var ticket = new RepairTicket("REP-20260410-0020", Guid.NewGuid(), Guid.NewGuid(), techId,
             "Lỗi loa", Status(1, RepairStatusCodes.CheckedIn));
         ticket.AssignTechnician(techId, Status(2, RepairStatusCodes.Assigned), techId);
-        ticketRepo.Setup(r => r.GetByIdAsync(ticket.Id)).ReturnsAsync(ticket);
+        ticketLookup.Setup(r => r.GetAccessSummaryAsync(ticket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketAccessSummaryDto(ticket.Id, ticket.TicketCode, RepairStatusCodes.Assigned, ticket.CustomerId, null, techId, DeviceType.Phone));
 
-        var handler = new SaveInspectionCommandHandler(ticketRepo.Object, inspectionRepo.Object, currentUser.Object);
+        var handler = new SaveInspectionCommandHandler(ticketLookup.Object, inspectionRepo.Object, currentUser.Object);
 
         // NotFixed mà không có Note -> ValidationException
         var invalidCmd = new SaveInspectionCommand(ticket.Id, InspectionType.RepairVerification,

@@ -1,16 +1,18 @@
+using RepairShop.Domain.Modules.Inventory.Exceptions;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Billing.Enums;
-using RepairShop.Domain.Modules.Identity;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Identity.Entities;
+using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Inventory.Enums;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
-using RepairShop.Domain.Modules.Reviews;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Billing.Entities;
+using RepairShop.Domain.Modules.Reviews.Entities;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using RepairShop.Domain.Modules.Tickets.Enums;
-using RepairShop.Domain.Modules.Warranty;
+using RepairShop.Domain.Modules.Warranty.Entities;
 using RepairShop.Domain.Modules.Warranty.Enums;
 
 namespace RepairShop.UnitTests.Domain;
@@ -150,7 +152,9 @@ public class DomainEntityRulesTests
         var part = new Part("IC nguồn", "SKU-IC", 100_000m, 250_000m);
         var inv = new Inventory(part.Id);
         inv.Add(1);
-        ticket.UsePart(part, inv, 1, techId);
+        var tx = inv.RecordAutoExport(1, ticket.Id, techId);
+        Assert.NotNull(tx);
+        ticket.AddUsedPart(part.Id, 1, part.UnitPrice, part.CostPrice);
         Assert.Single(ticket.TicketParts);
         Assert.Equal(100_000m, ticket.TicketParts.First().CostPriceAtUse);
 
@@ -160,34 +164,28 @@ public class DomainEntityRulesTests
 
         // Invoice & Payment gate before Deliver
         Assert.Throws<DomainException>(() =>
-            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId));
+            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId, hasInvoice: false, isInvoicePaid: false));
 
-        var invoice = ticket.CreateInvoice(PaymentMethod.Cash, 250_000m, userId);
+        var invoice = new Invoice(ticket.Id, null, 250_000m, PaymentMethod.Cash, userId);
         Assert.Throws<DomainException>(() =>
-            ticket.CreateInvoice(PaymentMethod.Cash, 250_000m, userId)); // BR-09: tối đa 1 invoice
-        Assert.Throws<DomainException>(() =>
-            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId)); // chưa thanh toán
+            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId, hasInvoice: true, isInvoicePaid: false)); // chưa thanh toán
 
         invoice.MarkAsPaid();
         Assert.Throws<DomainException>(() => invoice.MarkAsPaid()); // không thanh toán 2 lần
 
-        ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId);
+        ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId, hasInvoice: true, isInvoicePaid: true);
         Assert.NotNull(ticket.DeliveredAt);
 
         // Warranty & Review after Delivered
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var warranty = ticket.CreateWarranty("WR-001", today, today.AddMonths(6), "Bảo hành 6 tháng");
-        Assert.Throws<DomainException>(() =>
-            ticket.CreateWarranty("WR-002", today, today.AddMonths(6), "Duplicate"));
-        ticket.EnsureCanCreateWarrantyClaim();
+        var warranty = new Warranty("WR-001", ticket.Id, today, today.AddMonths(6), "Bảo hành 6 tháng");
+        Assert.Equal(WarrantyStatus.Active, warranty.Status);
 
         warranty.Void("Khách tự ý tháo máy");
         Assert.Equal(WarrantyStatus.Voided, warranty.Status);
-        Assert.Throws<DomainException>(() => ticket.EnsureCanCreateWarrantyClaim());
 
-        var review = ticket.CreateReview(5, "Rất hài lòng");
+        var review = new Review(ticket.Id, ticket.CustomerId, 5, "Rất hài lòng");
         Assert.Equal(5, review.Rating);
-        Assert.Throws<DomainException>(() => ticket.CreateReview(4, "Đánh giá lần 2"));
     }
 
     [Fact]

@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Inventory.Validators;
 
-public class CreateInventoryTransactionCommandValidator : AbstractValidator<CreateInventoryTransactionCommand>
+internal sealed class CreateInventoryTransactionCommandValidator : AbstractValidator<CreateInventoryTransactionCommand>
 {
     public CreateInventoryTransactionCommandValidator()
     {

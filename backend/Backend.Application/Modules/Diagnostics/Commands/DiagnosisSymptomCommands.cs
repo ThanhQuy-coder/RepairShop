@@ -1,9 +1,9 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Diagnostics.DTOs;
+using RepairShop.Application.Modules.Diagnostics.Persistence;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Domain.Modules.Diagnostics;
+using RepairShop.Domain.Modules.Diagnostics.Entities;
 
 namespace RepairShop.Application.Modules.Diagnostics.Commands;
 
@@ -13,7 +13,7 @@ public record UpdateDiagnosisSymptomCommand(Guid Id, string Name, DeviceType Dev
     : IRequest<DiagnosisSymptomResponse>;
 public record ToggleDiagnosisSymptomCommand(Guid Id, bool IsActive) : IRequest;
 
-public class CreateDiagnosisSymptomCommandHandler : IRequestHandler<CreateDiagnosisSymptomCommand, DiagnosisSymptomResponse>
+internal sealed class CreateDiagnosisSymptomCommandHandler : IRequestHandler<CreateDiagnosisSymptomCommand, DiagnosisSymptomResponse>
 {
     private readonly IDiagnosisSymptomRepository _repository;
     public CreateDiagnosisSymptomCommandHandler(IDiagnosisSymptomRepository repository) => _repository = repository;
@@ -27,7 +27,7 @@ public class CreateDiagnosisSymptomCommandHandler : IRequestHandler<CreateDiagno
     }
 }
 
-public class UpdateDiagnosisSymptomCommandHandler : IRequestHandler<UpdateDiagnosisSymptomCommand, DiagnosisSymptomResponse>
+internal sealed class UpdateDiagnosisSymptomCommandHandler : IRequestHandler<UpdateDiagnosisSymptomCommand, DiagnosisSymptomResponse>
 {
     private readonly IDiagnosisSymptomRepository _repository;
     public UpdateDiagnosisSymptomCommandHandler(IDiagnosisSymptomRepository repository) => _repository = repository;
@@ -43,7 +43,7 @@ public class UpdateDiagnosisSymptomCommandHandler : IRequestHandler<UpdateDiagno
     }
 }
 
-public class ToggleDiagnosisSymptomCommandHandler : IRequestHandler<ToggleDiagnosisSymptomCommand>
+internal sealed class ToggleDiagnosisSymptomCommandHandler : IRequestHandler<ToggleDiagnosisSymptomCommand>
 {
     private readonly IDiagnosisSymptomRepository _repository;
     public ToggleDiagnosisSymptomCommandHandler(IDiagnosisSymptomRepository repository) => _repository = repository;
