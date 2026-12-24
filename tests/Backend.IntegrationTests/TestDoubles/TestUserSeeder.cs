@@ -54,7 +54,7 @@ public static class TestUserSeeder
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        var part = new Domain.Modules.Inventory.Part(
+        var part = new Domain.Modules.Inventory.Entities.Part(
             "Pin iPhone 13",
             $"SKU-{Guid.NewGuid():N}"[..12],
             250000m,
@@ -67,7 +67,7 @@ public static class TestUserSeeder
 
         db.Parts.Add(part);
 
-        var inventory = new Domain.Modules.Inventory.Inventory(part.Id);
+        var inventory = new Domain.Modules.Inventory.Entities.Inventory(part.Id);
         inventory.Add(quantity);
         db.Inventories.Add(inventory);
 

@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Inventory.Validators;
 
-public class CreatePartCommandValidator : AbstractValidator<CreatePartCommand>
+internal sealed class CreatePartCommandValidator : AbstractValidator<CreatePartCommand>
 {
     public CreatePartCommandValidator()
     {
@@ -20,7 +20,7 @@ public class CreatePartCommandValidator : AbstractValidator<CreatePartCommand>
     }
 }
 
-public class UpdatePartCommandValidator : AbstractValidator<UpdatePartCommand>
+internal sealed class UpdatePartCommandValidator : AbstractValidator<UpdatePartCommand>
 {
     public UpdatePartCommandValidator()
     {

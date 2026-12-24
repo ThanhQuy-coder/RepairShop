@@ -13,8 +13,8 @@ using RepairShop.Domain.Modules.Devices;
 using RepairShop.Domain.Modules.Diagnostics.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inspections;
-using RepairShop.Domain.Modules.Inventory;
-using RepairShop.Domain.Modules.Notifications;
+using RepairShop.Domain.Modules.Inventory.Entities;
+using RepairShop.Domain.Modules.Notifications.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Reviews;
 using RepairShop.Domain.Modules.SLA;
@@ -24,10 +24,12 @@ using RepairShop.Infrastructure.Modules.Catalog.Persistence;
 using RepairShop.Infrastructure.Modules.Content.Persistence;
 using RepairShop.Infrastructure.Modules.Diagnostics.Persistence;
 using RepairShop.Infrastructure.Modules.Identity.Persistence;
+using RepairShop.Infrastructure.Modules.Inventory.Persistence;
+using RepairShop.Infrastructure.Modules.Notifications.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext
+public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
@@ -84,6 +86,17 @@ public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDi
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
+
+    public Task AcquirePartLockAsync(Guid partId, CancellationToken cancellationToken = default)
+    {
+        var lockKey = $"inventory_part:{partId:N}";
+        return Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtext({lockKey}))",
+            cancellationToken);
+    }
+
+    public void TrackNewInventoryTransaction(InventoryTransaction transaction) =>
+        Entry(transaction).State = EntityState.Added;
 
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)

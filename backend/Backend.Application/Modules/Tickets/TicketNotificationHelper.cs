@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Domain.Common;
 

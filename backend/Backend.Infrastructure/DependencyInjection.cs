@@ -5,7 +5,6 @@ using RepairShop.Infrastructure.AI;
 using RepairShop.Infrastructure.Appointments;
 using RepairShop.Infrastructure.ExternalServices;
 using RepairShop.Infrastructure.Identity;
-using RepairShop.Infrastructure.Notifications;
 using RepairShop.Infrastructure.Persistence.Repositories;
 using RepairShop.Infrastructure.Persistence.Seeders;
 using RepairShop.Infrastructure.SLA;
@@ -41,11 +40,7 @@ public static class DependencyInjection
         services.AddScoped<IDeviceRepository, DeviceRepository>();
         services.AddScoped<ICustomerRepository, CustomerRepository>();
 
-        // Inventory & Notifications (sẽ tách ở MIG-04)
-        services.AddScoped<IPartRepository, PartRepository>();
-        services.AddScoped<IInventoryRepository, InventoryRepository>();
-        services.AddScoped<INotificationService, NotificationService>();
-        services.AddScoped<INotificationRepository, NotificationRepository>();
+        // Inventory & Notifications đã tách sang InventoryModule / NotificationsModule (MIG-04).
 
         // Tickets, Inspections, Quotes, Billing, Appointments, Warranty, Reviews, SLA, Reports
         services.AddScoped<IRepairTicketRepository, RepairTicketRepository>();
@@ -69,10 +64,7 @@ public static class DependencyInjection
         // Đăng ký TƯỜNG MINH từng IDataSeeder thay cho reflection scan để tránh đăng ký trùng
         // khi từng module tự đăng ký seeder của mình trong Add<Module>Module().
         services.AddScoped<IDataSeeder, BrandAndDeviceModelSeeder>();
-        services.AddScoped<IDataSeeder, PartSeeder>();
-        services.AddScoped<IDataSeeder, InventorySeeder>();
         services.AddScoped<IDataSeeder, SlaPolicySeeder>();
-        services.AddScoped<IDataSeeder, InventoryTransactionSeeder>();
         services.AddScoped<IDataSeeder, ReviewSampleSeeder>();
 
         // AIAdvisory

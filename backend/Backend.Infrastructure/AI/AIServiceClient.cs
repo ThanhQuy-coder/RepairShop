@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
+using RepairShop.Application.Modules.Inventory.Contracts;
 using Microsoft.Extensions.Logging;
 
 namespace RepairShop.Infrastructure.AI;
@@ -10,19 +11,19 @@ public class AIServiceClient : IAIService
 {
     private readonly HttpClient _httpClient;
     private readonly IServiceCatalogQueryService _serviceCatalog;
-    private readonly IPartRepository _partRepository;
+    private readonly IInventoryReadContract _inventoryRead;
     private readonly ILogger<AIServiceClient> _logger;
     private readonly IAICircuitBreaker _circuitBreaker;
 
     public AIServiceClient(
         HttpClient httpClient,
         IServiceCatalogQueryService serviceCatalog,
-        IPartRepository partRepository, IAICircuitBreaker circuitBreaker,
+        IInventoryReadContract inventoryRead, IAICircuitBreaker circuitBreaker,
         ILogger<AIServiceClient> logger)
     {
         _httpClient = httpClient;
         _serviceCatalog = serviceCatalog;
-        _partRepository = partRepository;
+        _inventoryRead = inventoryRead;
         _circuitBreaker = circuitBreaker;
         _logger = logger;
     }
@@ -129,7 +130,7 @@ public class AIServiceClient : IAIService
             // "Backend không tin tưởng tuyệt đối", Task 5 Tuần 2 mục 6).
             if (Guid.TryParse(known.PartId, out var partGuid))
             {
-                var freshPart = await _partRepository.GetByIdAsync(partGuid);
+                var freshPart = await _inventoryRead.GetPartByIdAsync(partGuid);
                 if (freshPart is null)
                 {
                     _logger.LogWarning(

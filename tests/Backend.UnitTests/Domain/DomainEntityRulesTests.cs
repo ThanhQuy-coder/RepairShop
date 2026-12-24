@@ -1,9 +1,10 @@
+using RepairShop.Domain.Modules.Inventory.Exceptions;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Identity.Entities;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Inventory.Enums;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;

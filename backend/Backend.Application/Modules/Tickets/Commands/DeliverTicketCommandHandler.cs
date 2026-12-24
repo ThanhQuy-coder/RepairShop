@@ -1,4 +1,5 @@
-﻿using MediatR;
+using RepairShop.Application.Modules.Notifications.Contracts;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;

@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;

@@ -4,12 +4,14 @@ using Microsoft.OpenApi;
 using RepairShop.API.Hubs;
 using RepairShop.API.Middleware;
 using RepairShop.Application;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Infrastructure;
 using RepairShop.Infrastructure.Modules.Catalog;
 using RepairShop.Infrastructure.Modules.Content;
 using RepairShop.Infrastructure.Modules.Diagnostics;
 using RepairShop.Infrastructure.Modules.Identity;
+using RepairShop.Infrastructure.Modules.Inventory;
+using RepairShop.Infrastructure.Modules.Notifications;
 using Serilog;
 using RepairShop.Infrastructure.Persistence.Seeders;
 
@@ -32,6 +34,8 @@ try
     builder.Services.AddContentModule();
     builder.Services.AddCatalogModule();
     builder.Services.AddDiagnosticsModule();
+    builder.Services.AddNotificationsModule();
+    builder.Services.AddInventoryModule();
     builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {

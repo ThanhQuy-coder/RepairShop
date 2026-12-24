@@ -1,7 +1,7 @@
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Catalog.Entities;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Inventory.Entities;
 
 namespace RepairShop.Domain.Modules.Quotes;
 

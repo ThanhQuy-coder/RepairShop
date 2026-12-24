@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Inventory.Persistence;
 using MediatR;
 using RepairShop.Application.Common.Interfaces;
 
@@ -6,7 +7,7 @@ namespace RepairShop.Application.Modules.Inventory.Queries;
 public record InventoryItemResponse(Guid PartId, string PartName, int QuantityOnHand, int MinStockThreshold, bool IsLowStock);
 public record GetInventoryQuery : IRequest<List<InventoryItemResponse>>;
 
-public class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, List<InventoryItemResponse>>
+internal sealed class GetInventoryQueryHandler : IRequestHandler<GetInventoryQuery, List<InventoryItemResponse>>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;

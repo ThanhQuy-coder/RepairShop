@@ -7,7 +7,7 @@ namespace RepairShop.Infrastructure.Persistence.Seeders;
 
 public sealed class SlaPolicySeeder(AppDbContext context) : IDataSeeder
 {
-    public int Order => 30;
+    public int Order => 35;
 
     public async Task SeedAsync(CancellationToken cancellationToken = default)
     {

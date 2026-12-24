@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Tickets;
 
 namespace RepairShop.Infrastructure.Persistence.Configurations;

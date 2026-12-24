@@ -1,5 +1,5 @@
 using RepairShop.API.Hubs;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Notifications.Contracts;
 using Microsoft.AspNetCore.SignalR;
 
 namespace RepairShop.API.Hubs;

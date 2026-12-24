@@ -1,3 +1,4 @@
+using RepairShop.Domain.Modules.Inventory.Exceptions;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Billing;
@@ -5,7 +6,7 @@ using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Customers;
 using RepairShop.Domain.Modules.Devices;
 using RepairShop.Domain.Modules.Identity.Entities;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Tickets.Enums;
 using RepairShop.Domain.Modules.Warranty.Enums;
@@ -288,7 +289,18 @@ public class RepairTicket : BaseEntity
     }
 
     // ───────────────────────── Inventory ─────────────────────────
-    public void UsePart(Part part, Inventory.Inventory inventory, int quantity, Guid changedByUserId)
+    public TicketPart AddUsedPart(Guid partId, int quantity, decimal unitPriceAtUse, decimal costPriceAtUse)
+    {
+        if (Status.Code != RepairStatusCodes.InRepair)
+            throw new DomainException("Chỉ ghi nhận linh kiện sử dụng khi ticket đang ở trạng thái IN_REPAIR.");
+
+        var ticketPart = new TicketPart(Id, partId, quantity, unitPriceAtUse, costPriceAtUse);
+        _ticketParts.Add(ticketPart);
+        MarkUpdated();
+        return ticketPart;
+    }
+
+    public void UsePart(Part part, Inventory.Entities.Inventory inventory, int quantity, Guid changedByUserId)
     {
         if (Status.Code != RepairStatusCodes.InRepair)
             throw new DomainException("Chỉ ghi nhận linh kiện sử dụng khi ticket đang ở trạng thái IN_REPAIR.");

@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Shared.Authorization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -16,6 +17,8 @@ using RepairShop.Application.Modules.Catalog.Contracts;
 using RepairShop.Application.Modules.Customers.Commands;
 using RepairShop.Application.Modules.Customers.Validators;
 using RepairShop.Application.Modules.Inventory.Commands;
+using RepairShop.Application.Modules.Inventory.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
 using RepairShop.Application.Modules.Inventory.Validators;
 using RepairShop.Application.Modules.Quotes.Commands;
 using RepairShop.Application.Modules.Quotes.Queries;
@@ -26,7 +29,7 @@ using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Customers;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Tickets;
@@ -115,15 +118,18 @@ public class Phase0IssFixesTests
         var currentUser = new Mock<ICurrentUserService>();
         var customerRepo = new Mock<ICustomerRepository>();
         var serviceCatalog = new Mock<IServiceCatalogContract>();
-        var partRepo = new Mock<IPartRepository>();
+        var inventoryRead = new Mock<IInventoryReadContract>();
         var notificationService = new Mock<INotificationService>();
         var logger = new Mock<ILogger<CreateQuoteCommandHandler>>();
 
         currentUser.Setup(u => u.UserId).Returns(staffId);
         statusRepo.Setup(s => s.GetByCodeAsync(RepairStatusCodes.WaitingApproval))
             .ReturnsAsync(Status(4, RepairStatusCodes.WaitingApproval));
-        partRepo.Setup(p => p.GetByIdsAsync(It.IsAny<IEnumerable<Guid>>()))
-            .ReturnsAsync(new List<Part> { part });
+        inventoryRead.Setup(p => p.GetPartsByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, PartSummaryDto>
+            {
+                [part.Id] = new(part.Id, part.Name, part.Sku, part.Category, part.CompatibleDeviceType, part.CostPrice, part.UnitPrice, part.Unit, part.MinStockThreshold, part.IsActive, part.IsDeleted)
+            });
 
         var handler = new CreateQuoteCommandHandler(
             ticketRepo.Object,
@@ -132,7 +138,7 @@ public class Phase0IssFixesTests
             currentUser.Object,
             customerRepo.Object,
             serviceCatalog.Object,
-            partRepo.Object,
+            inventoryRead.Object,
             notificationService.Object,
             logger.Object);
 

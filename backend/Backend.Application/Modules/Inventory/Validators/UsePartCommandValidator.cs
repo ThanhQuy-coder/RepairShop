@@ -1,9 +1,9 @@
-﻿using FluentValidation;
+using FluentValidation;
 using RepairShop.Application.Modules.Inventory.Commands;
 
 namespace RepairShop.Application.Modules.Inventory.Validators;
 
-public class UsePartCommandValidator : AbstractValidator<UsePartCommand>
+internal sealed class UsePartCommandValidator : AbstractValidator<UsePartCommand>
 {
     public UsePartCommandValidator()
     {

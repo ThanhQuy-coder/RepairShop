@@ -1,10 +1,11 @@
+using RepairShop.Application.Modules.Inventory.Persistence;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Inventory.DTOs;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Inventory.Queries;
 
-public class GetPartsListQueryHandler : IRequestHandler<GetPartsListQuery, PartListResponse>
+internal sealed class GetPartsListQueryHandler : IRequestHandler<GetPartsListQuery, PartListResponse>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;

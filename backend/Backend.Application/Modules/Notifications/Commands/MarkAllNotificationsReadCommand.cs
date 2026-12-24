@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Persistence;
 using RepairShop.Application.Common.Interfaces;
 using MediatR;
 
@@ -5,7 +6,7 @@ namespace RepairShop.Application.Modules.Notifications.Commands;
 
 public record MarkAllNotificationsReadCommand : IRequest<Unit>;
 
-public class MarkAllNotificationsReadCommandHandler : IRequestHandler<MarkAllNotificationsReadCommand, Unit>
+internal sealed class MarkAllNotificationsReadCommandHandler : IRequestHandler<MarkAllNotificationsReadCommand, Unit>
 {
     private readonly INotificationRepository _repo;
     private readonly ICurrentUserService _currentUser;

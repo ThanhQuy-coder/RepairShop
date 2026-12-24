@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Persistence;
 using RepairShop.Application.Common.Interfaces;
 using MediatR;
 
@@ -6,7 +7,7 @@ namespace RepairShop.Application.Modules.Notifications.Queries;
 public record UnreadCountResponse(int Count);
 public record GetUnreadCountQuery : IRequest<UnreadCountResponse>;
 
-public class GetUnreadCountQueryHandler : IRequestHandler<GetUnreadCountQuery, UnreadCountResponse>
+internal sealed class GetUnreadCountQueryHandler : IRequestHandler<GetUnreadCountQuery, UnreadCountResponse>
 {
     private readonly INotificationRepository _repo;
     private readonly ICurrentUserService _currentUser;

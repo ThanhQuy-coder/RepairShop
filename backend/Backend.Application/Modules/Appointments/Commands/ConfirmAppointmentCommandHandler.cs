@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Modules.Appointments.Commands;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;

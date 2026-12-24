@@ -45,7 +45,9 @@ public sealed class ModularMonolithArchitectureTests
         "Content",
         "Catalog",
         "Diagnostics",
-        "Identity"
+        "Identity",
+        "Notifications",
+        "Inventory"
     };
 
     /// <summary>
@@ -53,7 +55,8 @@ public sealed class ModularMonolithArchitectureTests
     /// </summary>
     private static readonly HashSet<string> TemporaryExemptions = new(StringComparer.Ordinal)
     {
-        // Ví dụ ở MIG-04: "RepairShop.Application.Modules.Inventory.Commands.UsePartCommandHandler" (dời ở MIG-09)
+        // MIG-04: UsePartCommandHandler tạm nằm trong Inventory (đã dùng IInventoryStockContract), sẽ chuyển sang Tickets ở MIG-09.
+        "RepairShop.Application.Modules.Inventory.Commands.UsePartCommandHandler"
     };
 
     /// <summary>

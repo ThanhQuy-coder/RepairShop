@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Inventory.Persistence;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Modules.Inventory.DTOs;
 using MediatR;
@@ -5,7 +6,7 @@ using RepairShop.Application.Common.Interfaces;
 
 namespace RepairShop.Application.Modules.Inventory.Commands;
 
-public class UpdatePartCommandHandler : IRequestHandler<UpdatePartCommand, PartDetailResponse>
+internal sealed class UpdatePartCommandHandler : IRequestHandler<UpdatePartCommand, PartDetailResponse>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;

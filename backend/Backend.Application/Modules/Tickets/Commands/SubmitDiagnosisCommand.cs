@@ -1,9 +1,11 @@
-﻿using MediatR;
+using RepairShop.Application.Modules.Notifications.Contracts;
+using MediatR;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Catalog.Contracts;
 using RepairShop.Application.Modules.Diagnostics.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
@@ -29,8 +31,7 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
     private readonly ICurrentUserService _currentUser;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly IDiagnosisSymptomContract _symptomContract;
-    private readonly IPartRepository _partRepository;
-    private readonly IInventoryRepository _inventoryRepository;
+    private readonly IInventoryReadContract _inventoryRead;
     private readonly IServiceCatalogContract _serviceCatalog;
     private readonly INotificationService _notificationService;
 
@@ -39,8 +40,7 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         ICurrentUserService currentUser,
         IRepairStatusRepository statusRepository,
         IDiagnosisSymptomContract symptomContract,
-        IPartRepository partRepository,
-        IInventoryRepository inventoryRepository,
+        IInventoryReadContract inventoryRead,
         IServiceCatalogContract serviceCatalog,
         INotificationService notificationService)
     {
@@ -48,8 +48,7 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         _currentUser = currentUser;
         _statusRepository = statusRepository;
         _symptomContract = symptomContract;
-        _partRepository = partRepository;
-        _inventoryRepository = inventoryRepository;
+        _inventoryRead = inventoryRead;
         _serviceCatalog = serviceCatalog;
         _notificationService = notificationService;
     }
@@ -115,16 +114,17 @@ public class SubmitDiagnosisCommandHandler : IRequestHandler<SubmitDiagnosisComm
         IReadOnlyList<Guid>? ids, CancellationToken cancellationToken)
     {
         if (ids is null || ids.Count == 0) return null;
-        var parts = await _partRepository.GetByIdsAsync(ids);
+        var partsById = await _inventoryRead.GetPartsByIdsAsync(ids, cancellationToken);
+        var parts = partsById.Values.ToList();
         if (parts.Count != ids.Distinct().Count() || parts.Any(p => !p.IsActive))
             throw new DomainException("Danh sách linh kiện không hợp lệ.");
 
-        var inventories = await _inventoryRepository.GetByPartIdsAsync(
+        var quantities = await _inventoryRead.GetStockQuantitiesByPartIdsAsync(
             parts.Select(p => p.Id), cancellationToken);
 
         foreach (var part in parts)
         {
-            if (!inventories.TryGetValue(part.Id, out var inventory) || inventory.QuantityOnHand <= 0)
+            if (!quantities.TryGetValue(part.Id, out var qty) || qty <= 0)
                 throw new DomainException($"Linh kiện '{part.Name}' hiện không còn tồn kho.");
         }
 

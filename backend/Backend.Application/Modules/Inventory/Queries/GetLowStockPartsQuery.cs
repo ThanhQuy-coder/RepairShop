@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Inventory.Persistence;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Inventory.DTOs;
 using MediatR;
@@ -8,7 +9,7 @@ public enum StockFilter { All, LowStock, OutOfStock }
 
 public record GetLowStockPartsQuery(StockFilter Filter) : IRequest<List<PartDetailResponse>>;
 
-public class GetLowStockPartsQueryHandler : IRequestHandler<GetLowStockPartsQuery, List<PartDetailResponse>>
+internal sealed class GetLowStockPartsQueryHandler : IRequestHandler<GetLowStockPartsQuery, List<PartDetailResponse>>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;

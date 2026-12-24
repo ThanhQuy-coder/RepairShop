@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Notifications.Contracts;
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 using Moq;

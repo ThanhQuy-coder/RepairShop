@@ -3,27 +3,34 @@ using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
 using RepairShop.Application.Modules.Inventory.DTOs;
 using RepairShop.Domain.Modules.Tickets;
 
 namespace RepairShop.Application.Modules.Inventory.Commands;
 
-public class UsePartCommandHandler : IRequestHandler<UsePartCommand, UsePartResponse>
+/// <summary>
+/// Sẽ chuyển chính thức sang module Tickets tại MIG-09.
+/// Hiện đã sử dụng IInventoryStockContract (kèm PostgreSQL advisory lock chống race condition âm kho).
+/// </summary>
+internal sealed class UsePartCommandHandler : IRequestHandler<UsePartCommand, UsePartResponse>
 {
     private readonly IRepairTicketRepository _ticketRepository;
-    private readonly IPartRepository _partRepository;
-    private readonly IInventoryRepository _inventoryRepository;
+    private readonly IInventoryStockContract _inventoryStockContract;
     private readonly ICurrentUserService _currentUser;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<UsePartCommandHandler> _logger;
 
-    public UsePartCommandHandler(IRepairTicketRepository ticketRepository, IPartRepository partRepository,
-        IInventoryRepository inventoryRepository, ICurrentUserService currentUser,
-        ILogger<UsePartCommandHandler> logger, IUnitOfWork unitOfWork)
+    public UsePartCommandHandler(
+        IRepairTicketRepository ticketRepository,
+        IInventoryStockContract inventoryStockContract,
+        ICurrentUserService currentUser,
+        ILogger<UsePartCommandHandler> logger,
+        IUnitOfWork unitOfWork)
     {
         _ticketRepository = ticketRepository;
-        _partRepository = partRepository;
-        _inventoryRepository = inventoryRepository;
+        _inventoryStockContract = inventoryStockContract;
         _currentUser = currentUser;
         _logger = logger;
         _unitOfWork = unitOfWork;
@@ -36,33 +43,26 @@ public class UsePartCommandHandler : IRequestHandler<UsePartCommand, UsePartResp
 
         TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
 
-        var part = await _partRepository.GetByIdAsync(request.PartId)
-            ?? throw new NotFoundException("Linh kiện", request.PartId);
-
-        var inventory = await _inventoryRepository.GetByPartIdAsync(part.Id)
-            ?? throw new NotFoundException("Tồn kho của linh kiện", part.Id);
-
         var userId = _currentUser.UserId!.Value;
         TicketPart? newTicketPart = null;
+        ExportedPartSnapshotDto? exported = null;
 
-        // Bọc "trừ Inventory + tạo TicketPart" trong 1 transaction: nếu Deduct() thành công nhưng
-        // SaveChanges thất bại giữa chừng, KHÔNG được để tồn kho đã trừ mà TicketPart lại chưa tồn tại
-        // (mất dấu vết linh kiện đã xuất, không đối soát được).
         await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
-            ticket.UsePart(part, inventory, request.Quantity, userId); // BR-20 enforce ở đây
+            exported = await _inventoryStockContract.ExportPartForTicketAsync(
+                request.PartId, request.Quantity, ticket.Id, userId, cancellationToken);
 
-            newTicketPart = ticket.TicketParts.Last(tp => tp.PartId == part.Id);
+            newTicketPart = ticket.AddUsedPart(
+                exported.PartId, exported.QuantityExported, exported.UnitPrice, exported.CostPrice);
             _ticketRepository.TrackNewTicketPart(newTicketPart);
-            _inventoryRepository.TrackNewTransaction(inventory.Transactions.Last());
 
             await _ticketRepository.SaveChangesAsync();
         }, cancellationToken);
 
         _logger.LogInformation("Ghi nhận sử dụng {Quantity}x {PartName} cho Ticket {TicketCode}",
-            request.Quantity, part.Name, ticket.TicketCode);
+            request.Quantity, exported!.PartName, ticket.TicketCode);
 
-        return new UsePartResponse(newTicketPart!.Id, part.Name, newTicketPart.Quantity,
+        return new UsePartResponse(newTicketPart!.Id, exported.PartName, newTicketPart.Quantity,
             newTicketPart.UnitPriceAtUse, newTicketPart.Subtotal);
     }
 }

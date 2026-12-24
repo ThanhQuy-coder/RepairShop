@@ -1,4 +1,4 @@
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.Persistence;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Inventory.Queries;
@@ -7,7 +7,7 @@ public record InventoryDashboardResponse(int TotalParts, int LowStockCount, int 
 
 public record GetInventoryDashboardQuery : IRequest<InventoryDashboardResponse>;
 
-public class GetInventoryDashboardQueryHandler : IRequestHandler<GetInventoryDashboardQuery, InventoryDashboardResponse>
+internal sealed class GetInventoryDashboardQueryHandler : IRequestHandler<GetInventoryDashboardQuery, InventoryDashboardResponse>
 {
     private readonly IPartRepository _partRepository;
     private readonly IInventoryRepository _inventoryRepository;

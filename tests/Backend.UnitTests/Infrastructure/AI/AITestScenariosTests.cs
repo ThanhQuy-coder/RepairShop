@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Infrastructure.AI;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -28,7 +29,7 @@ public class AITestScenariosTests
         catalogMock.Setup(c => c.GetAvailableServicesAsync(It.IsAny<string>())).ReturnsAsync(services ?? new List<CatalogServiceItem>());
         catalogMock.Setup(c => c.GetAvailablePartsAsync()).ReturnsAsync(parts ?? new List<CatalogPartItem>());
 
-        return new AIServiceClient(httpClient, catalogMock.Object, new Mock<IPartRepository>().Object,
+        return new AIServiceClient(httpClient, catalogMock.Object, new Mock<IInventoryReadContract>().Object,
             breaker ?? new AICircuitBreaker(), NullLogger<AIServiceClient>.Instance);
     }
 

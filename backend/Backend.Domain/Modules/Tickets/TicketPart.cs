@@ -1,5 +1,5 @@
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Inventory;
+using RepairShop.Domain.Modules.Inventory.Entities;
 
 namespace RepairShop.Domain.Modules.Tickets;
 
