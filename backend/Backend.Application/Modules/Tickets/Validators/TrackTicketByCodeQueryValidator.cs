@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Tickets.Validators;
 
-public class TrackTicketByCodeQueryValidator : AbstractValidator<TrackTicketByCodeQuery>
+internal sealed class TrackTicketByCodeQueryValidator : AbstractValidator<TrackTicketByCodeQuery>
 {
     public TrackTicketByCodeQueryValidator()
     {

@@ -4,16 +4,14 @@ using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Notifications.Contracts;
-using RepairShop.Application.Modules.Tickets;
-using RepairShop.Application.Modules.Tickets.Contracts.Ports;
-using RepairShop.Application.Modules.Tickets.DTOs;
-using RepairShop.Domain.Common;
-
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts.Ports;
+using RepairShop.Application.Modules.Tickets.Persistence;
+using RepairShop.Domain.Common;
 
 namespace RepairShop.Application.Modules.Tickets.Commands;
 
-public class DeliverTicketCommandHandler(
+internal sealed class DeliverTicketCommandHandler(
     IRepairTicketRepository ticketRepository,
     IRepairStatusRepository statusRepository,
     ICurrentUserService currentUser,

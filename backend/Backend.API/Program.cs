@@ -20,6 +20,7 @@ using RepairShop.Infrastructure.Modules.Notifications;
 using RepairShop.Infrastructure.Modules.Quotes;
 using RepairShop.Infrastructure.Modules.Reviews;
 using RepairShop.Infrastructure.Modules.SLA;
+using RepairShop.Infrastructure.Modules.Tickets;
 using RepairShop.Infrastructure.Modules.Warranty;
 using Serilog;
 using RepairShop.Infrastructure.Persistence.Seeders;
@@ -54,6 +55,7 @@ try
     builder.Services.AddQuotesModule();
     builder.Services.AddAppointmentsModule();
     builder.Services.AddWarrantyModule();
+    builder.Services.AddTicketsModule();
     builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {

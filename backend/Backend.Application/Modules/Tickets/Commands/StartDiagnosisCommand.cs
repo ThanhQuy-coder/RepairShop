@@ -1,45 +1,36 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Tickets.DTOs;
-using RepairShop.Domain.Common;
-
+using RepairShop.Application.Modules.Tickets.Authorization;
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Persistence;
+using RepairShop.Domain.Common;
 
 namespace RepairShop.Application.Modules.Tickets.Commands;
 
 public record StartDiagnosisCommand(Guid TicketId) : IRequest<TicketResponse>;
 
-public class StartDiagnosisCommandHandler : IRequestHandler<StartDiagnosisCommand, TicketResponse>
+internal sealed class StartDiagnosisCommandHandler(
+    IRepairTicketRepository ticketRepository,
+    IRepairStatusRepository statusRepository,
+    ICurrentUserService currentUser)
+    : IRequestHandler<StartDiagnosisCommand, TicketResponse>
 {
-    private readonly IRepairTicketRepository _ticketRepository;
-    private readonly IRepairStatusRepository _statusRepository;
-    private readonly ICurrentUserService _currentUser;
-
-    public StartDiagnosisCommandHandler(IRepairTicketRepository ticketRepository,
-        IRepairStatusRepository statusRepository, ICurrentUserService currentUser)
-    {
-        _ticketRepository = ticketRepository;
-        _statusRepository = statusRepository;
-        _currentUser = currentUser;
-    }
-
     public async Task<TicketResponse> Handle(StartDiagnosisCommand request, CancellationToken cancellationToken)
     {
-        var ticket = await _ticketRepository.GetByIdAsync(request.TicketId)
+        var ticket = await ticketRepository.GetByIdAsync(request.TicketId)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
 
-        RepairShop.Application.Common.Authorization.TicketAccessGuard.EnsureCanAccess(ticket, _currentUser);
+        TicketAccessGuard.EnsureCanAccess(ticket, currentUser);
 
-        var diagnosingStatus = await _statusRepository.GetByCodeAsync(RepairStatusCodes.Diagnosing);
-        var userId = _currentUser.UserId!.Value;
+        var diagnosingStatus = await statusRepository.GetByCodeAsync(RepairStatusCodes.Diagnosing);
+        var userId = currentUser.UserId!.Value;
 
-        ticket.StartDiagnosis(diagnosingStatus, userId); // Task 4.2 — tự enforce transition ASSIGNED→DIAGNOSING
+        ticket.StartDiagnosis(diagnosingStatus, userId);
 
-        // Ticket đã tracked Unchanged (load qua GetByIdAsync) → StatusHistory mới cần Track tường minh
-        _ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
+        ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
 
-        await _ticketRepository.SaveChangesAsync();
+        await ticketRepository.SaveChangesAsync();
 
         return TicketMapper.ToResponse(ticket);
     }

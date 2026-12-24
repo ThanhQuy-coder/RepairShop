@@ -3,7 +3,7 @@ using RepairShop.Application.Modules.Tickets.Commands;
 
 namespace RepairShop.Application.Modules.Tickets.Validators;
 
-public class SubmitDiagnosisCommandValidator : AbstractValidator<SubmitDiagnosisCommand>
+internal sealed class SubmitDiagnosisCommandValidator : AbstractValidator<SubmitDiagnosisCommand>
 {
     public SubmitDiagnosisCommandValidator()
     {

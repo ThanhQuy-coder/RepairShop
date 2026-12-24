@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Tickets.Validators;
 
-public class CreateTicketCommandValidator : AbstractValidator<CreateTicketCommand>
+internal sealed class CreateTicketCommandValidator : AbstractValidator<CreateTicketCommand>
 {
     public CreateTicketCommandValidator()
     {

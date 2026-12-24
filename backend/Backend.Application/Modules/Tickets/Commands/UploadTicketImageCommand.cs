@@ -1,5 +1,6 @@
-using RepairShop.Domain.Modules.Tickets.Enums;
 using MediatR;
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Domain.Modules.Tickets.Enums;
 
 namespace RepairShop.Application.Modules.Tickets.Commands;
 
@@ -9,5 +10,3 @@ public record UploadTicketImageCommand(
     string FileName,
     ImageType ImageType,
     string? Caption) : IRequest<TicketImageResponse>;
-
-public record TicketImageResponse(Guid Id, string ImageUrl, string ImageType, DateTime UploadedAt);

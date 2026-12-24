@@ -3,7 +3,7 @@ using RepairShop.Application.Modules.Tickets.Commands;
 
 namespace RepairShop.Application.Modules.Tickets.Validators;
 
-public class PassQualityCheckCommandValidator : AbstractValidator<PassQualityCheckCommand>
+internal sealed class PassQualityCheckCommandValidator : AbstractValidator<PassQualityCheckCommand>
 {
     public PassQualityCheckCommandValidator()
     {

@@ -6,11 +6,11 @@ using System.Threading;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Modules.Appointments.Contracts;
 using RepairShop.Application.Modules.Customers.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Application.Modules.Warranty.Contracts;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Tickets;
 
 namespace RepairShop.Infrastructure.AI;
 
@@ -78,7 +78,7 @@ public class AIConsultationClient : IAIConsultationService
     private readonly IAICircuitBreaker? _circuitBreaker;
     private readonly ILogger<AIConsultationClient> _logger;
     private readonly IWarrantyReadContract? _warrantyRead;
-    private readonly IRepairTicketRepository? _repairTicketRepository;
+    private readonly ITicketTrackingReadContract? _ticketTrackingRead;
     private readonly ICustomerLookupContract? _customerRepository;
 
     public AIConsultationClient(
@@ -89,7 +89,7 @@ public class AIConsultationClient : IAIConsultationService
         ILogger<AIConsultationClient> logger,
         IAICircuitBreaker? circuitBreaker = null,
         IWarrantyReadContract? warrantyRead = null,
-        IRepairTicketRepository? repairTicketRepository = null,
+        ITicketTrackingReadContract? ticketTrackingRead = null,
         ICustomerLookupContract? customerRepository = null)
     {
         _httpClient = httpClient;
@@ -99,7 +99,7 @@ public class AIConsultationClient : IAIConsultationService
         _logger = logger;
         _circuitBreaker = circuitBreaker;
         _warrantyRead = warrantyRead;
-        _repairTicketRepository = repairTicketRepository;
+        _ticketTrackingRead = ticketTrackingRead;
         _customerRepository = customerRepository;
     }
 
@@ -900,17 +900,17 @@ public class AIConsultationClient : IAIConsultationService
         Guid? customerId,
         string? explicitTicketCode)
     {
-        if (!allowTracking || _repairTicketRepository is null)
+        if (!allowTracking || _ticketTrackingRead is null)
         {
             return [];
         }
 
         if (!string.IsNullOrWhiteSpace(explicitTicketCode))
         {
-            var ticket = await _repairTicketRepository.GetByTicketCodeForTrackingAsync(explicitTicketCode);
+            var ticket = await _ticketTrackingRead.GetTrackingByCodeAsync(explicitTicketCode);
             if (ticket is null && explicitTicketCode != explicitTicketCode.ToUpperInvariant())
             {
-                ticket = await _repairTicketRepository.GetByTicketCodeForTrackingAsync(
+                ticket = await _ticketTrackingRead.GetTrackingByCodeAsync(
                     explicitTicketCode.ToUpperInvariant());
             }
 
@@ -924,7 +924,7 @@ public class AIConsultationClient : IAIConsultationService
             return [];
         }
 
-        var tickets = await _repairTicketRepository.GetByCustomerForHistoryAsync(customerId.Value);
+        var tickets = await _ticketTrackingRead.GetTrackingByCustomerIdAsync(customerId.Value);
         return tickets
             .Take(MaxLookupItems)
             .Select(MapTicketLookup)
@@ -973,26 +973,24 @@ public class AIConsultationClient : IAIConsultationService
             null);
     }
 
-    private static TrackingLookupContext MapTicketLookup(RepairTicket ticket)
+    private static TrackingLookupContext MapTicketLookup(TicketTrackingSummaryDto ticket)
     {
-        var statusCode = string.IsNullOrWhiteSpace(ticket.Status?.Code)
+        var statusCode = string.IsNullOrWhiteSpace(ticket.StatusCode)
             ? RepairStatusCodes.CheckedIn
-            : ticket.Status.Code;
+            : ticket.StatusCode;
         var statusLabel = StatusLabels.GetValueOrDefault(
             statusCode,
-            string.IsNullOrWhiteSpace(ticket.Status?.Name) ? statusCode : ticket.Status.Name);
-        var rawDevice = ticket.Device is null
-            ? "Thiết bị"
-            : $"{ticket.Device.Brand} {ticket.Device.Model}".Trim();
+            string.IsNullOrWhiteSpace(ticket.StatusName) ? statusCode : ticket.StatusName);
+        var rawDevice = ticket.DeviceLabel?.Trim();
         var deviceLabel = Truncate(string.IsNullOrWhiteSpace(rawDevice) ? "Thiết bị" : rawDevice, 200)!;
 
         // Chủ động KHÔNG map SerialNumber, ChangedByUser hay internal Note.
-        var history = (ticket.StatusHistories ?? [])
+        var history = (ticket.StatusHistory ?? [])
             .OrderBy(h => h.ChangedAt)
-            .Where(h => !string.IsNullOrWhiteSpace(h.Status?.Code))
+            .Where(h => !string.IsNullOrWhiteSpace(h.StatusCode))
             .Select(h => new TrackingHistoryContext(
-                Truncate(h.Status.Code, 50)!,
-                Truncate(StatusLabels.GetValueOrDefault(h.Status.Code, h.Status.Name), 100)!,
+                Truncate(h.StatusCode, 50)!,
+                Truncate(StatusLabels.GetValueOrDefault(h.StatusCode, h.StatusName), 100)!,
                 h.ChangedAt.ToString("O")))
             .ToList();
 

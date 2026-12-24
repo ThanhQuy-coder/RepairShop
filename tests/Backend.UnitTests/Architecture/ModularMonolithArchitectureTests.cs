@@ -56,17 +56,14 @@ public sealed class ModularMonolithArchitectureTests
         "Reviews",
         "Quotes",
         "Appointments",
-        "Warranty"
+        "Warranty",
+        "Tickets"
     };
 
     /// <summary>
     /// Các lớp/file được miễn trừ tạm thời (ghi rõ lý do & bước gỡ bỏ).
     /// </summary>
-    private static readonly HashSet<string> TemporaryExemptions = new(StringComparer.Ordinal)
-    {
-        // MIG-04: UsePartCommandHandler tạm nằm trong Inventory (đã dùng IInventoryStockContract), sẽ chuyển sang Tickets ở MIG-09.
-        "RepairShop.Application.Modules.Inventory.Commands.UsePartCommandHandler"
-    };
+    private static readonly HashSet<string> TemporaryExemptions = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Whitelist duy nhất 3 bộ truy vấn đa bảng được phép inject IReadOnlyDbContext (DEC-13).

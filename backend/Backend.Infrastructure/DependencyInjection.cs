@@ -2,8 +2,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Infrastructure.AI;
-using RepairShop.Infrastructure.ExternalServices;
-using RepairShop.Infrastructure.Identity;
 using RepairShop.Infrastructure.Persistence.Repositories;
 using RepairShop.Infrastructure.Persistence.Seeders;
 
@@ -30,24 +28,13 @@ public static class DependencyInjection
 
         // Content, Catalog, Diagnostics đã tách sang ContentModule / CatalogModule / DiagnosticsModule (MIG-02).
         // Customers & Devices đã tách sang CustomersModule / DevicesModule (MIG-05).
-        // Inverted port tạm thời cho Devices -> Tickets (chuyển sang TicketsModule ở MIG-09).
-        services.AddScoped<RepairShop.Application.Modules.Devices.Contracts.Ports.IDeviceActiveTicketLookup,
-            RepairShop.Application.Modules.Tickets.Services.DeviceActiveTicketLookupService>();
-
         // Inventory & Notifications đã tách sang InventoryModule / NotificationsModule (MIG-04).
-
-        // Tickets & Reports (chưa tách sang Add<Module>Module)
-        services.AddScoped<IRepairTicketRepository, RepairTicketRepository>();
-        services.AddScoped<IRepairStatusRepository, RepairStatusRepository>();
-        services.AddScoped<ITicketCodeGenerator, TicketCodeGenerator>();
-        services.AddScoped<IReportsQueryService, ReportsQueryService>();
         // Quotes, Appointments, Warranty đã tách sang module riêng (MIG-08).
-        // Adapters tạm thời cho Tickets (chuyển sang TicketsModule ở MIG-09).
-        services.AddScoped<RepairShop.Application.Modules.Tickets.Contracts.ITicketLookupContract, TemporaryTicketLookupContract>();
-        services.AddScoped<RepairShop.Application.Modules.Tickets.Contracts.ITicketWorkflowContract, TemporaryTicketWorkflowContract>();
         // SLA đã tách sang SlaModule (MIG-06).
-        // Adapter tạm thời cung cấp thông tin ticket cho SLA monitoring (chuyển sang TicketsModule ở MIG-09).
-        services.AddScoped<RepairShop.Application.Modules.Tickets.Contracts.ITicketSlaInfoContract, TemporaryTicketSlaInfoContract>();
+        // Tickets đã tách sang TicketsModule (MIG-09).
+
+        // Reports (chưa tách sang Add<Module>Module)
+        services.AddScoped<IReportsQueryService, ReportsQueryService>();
 
         // Đăng ký TƯỜNG MINH từng IDataSeeder thay cho reflection scan để tránh đăng ký trùng
         // khi từng module tự đăng ký seeder của mình trong Add<Module>Module().

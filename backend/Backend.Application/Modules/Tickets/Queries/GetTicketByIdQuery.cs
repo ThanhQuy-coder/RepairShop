@@ -1,21 +1,25 @@
 using MediatR;
-using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.Contracts;
-using RepairShop.Application.Modules.Tickets.Contracts.Ports;
-using RepairShop.Application.Modules.Tickets.DTOs;
-using RepairShop.Shared.Authorization;
-
+using RepairShop.Application.Modules.Devices.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts;
+using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Authorization;
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts.Ports;
+using RepairShop.Application.Modules.Tickets.Persistence;
+using RepairShop.Shared.Authorization;
 
 namespace RepairShop.Application.Modules.Tickets.Queries;
 
 public record GetTicketByIdQuery(Guid TicketId) : IRequest<TicketResponse>;
 
-public class GetTicketByIdQueryHandler(
+internal sealed class GetTicketByIdQueryHandler(
     IRepairTicketRepository ticketRepository,
-    ICustomerLookupContract customerRepository,
+    ICustomerLookupContract customerLookup,
+    IDeviceLookupContract deviceLookup,
+    IInventoryReadContract inventoryRead,
     ICurrentUserService currentUser,
     ITicketInvoiceLookup invoiceLookup,
     ITicketReviewLookup reviewLookup)
@@ -28,17 +32,24 @@ public class GetTicketByIdQueryHandler(
 
         if (currentUser.Role == Roles.Customer)
         {
-            var customer = await customerRepository.GetByUserIdAsync(currentUser.UserId!.Value, cancellationToken);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer?.Id);
+            var customerForAuth = await customerLookup.GetByUserIdAsync(currentUser.UserId!.Value, cancellationToken);
+            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customerForAuth?.Id);
         }
         else if (currentUser.Role == Roles.Technician)
         {
             TicketAccessGuard.EnsureCanAccess(ticket, currentUser);
         }
 
+        var customer = await customerLookup.GetByIdAsync(ticket.CustomerId, cancellationToken);
+        var device = await deviceLookup.GetByIdAsync(ticket.DeviceId, cancellationToken);
+        var partIds = ticket.TicketParts.Select(tp => tp.PartId).Distinct().ToList();
+        var partsById = partIds.Count > 0
+            ? await inventoryRead.GetPartsByIdsAsync(partIds, cancellationToken)
+            : new Dictionary<Guid, PartSummaryDto>();
+
         var invoice = await invoiceLookup.GetByTicketIdAsync(ticket.Id, cancellationToken);
         var review = await reviewLookup.GetByTicketIdAsync(ticket.Id, cancellationToken);
 
-        return TicketMapper.ToResponse(ticket, invoice, review);
+        return TicketMapper.ToResponse(ticket, customer, device, partsById, invoice, review);
     }
 }

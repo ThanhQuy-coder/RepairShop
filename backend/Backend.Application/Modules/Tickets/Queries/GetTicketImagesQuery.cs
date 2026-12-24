@@ -1,5 +1,5 @@
 using MediatR;
-using RepairShop.Application.Modules.Tickets.Commands;
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
 
 namespace RepairShop.Application.Modules.Tickets.Queries;
 

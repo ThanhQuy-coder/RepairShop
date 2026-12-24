@@ -25,7 +25,7 @@ using RepairShop.Domain.Modules.Inspections.Entities;
 using RepairShop.Domain.Modules.Inspections.Enums;
 using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using Xunit;
 
 namespace RepairShop.UnitTests.Application.Handlers;

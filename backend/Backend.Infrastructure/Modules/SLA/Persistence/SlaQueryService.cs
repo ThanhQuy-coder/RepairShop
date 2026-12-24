@@ -7,7 +7,7 @@ using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.SLA.Entities;
 using RepairShop.Domain.Modules.SLA.Enums;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using RepairShop.Infrastructure.Persistence;
 
 namespace RepairShop.Infrastructure.Modules.SLA.Persistence;

@@ -1,6 +1,5 @@
 using RepairShop.Application.Modules.Notifications.Authorization;
 using RepairShop.Application.Modules.Notifications.Persistence;
-using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using MediatR;

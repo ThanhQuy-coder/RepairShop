@@ -9,7 +9,7 @@ using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Entities;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using RepairShop.Domain.Modules.Warranty.Entities;
 
 namespace RepairShop.Infrastructure.Persistence;
@@ -36,17 +36,48 @@ internal static class CrossModuleForeignKeyConfiguration
             .HasForeignKey(d => d.CustomerId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Tickets -> Customers & Devices (tạm giữ navigation phía RepairTicket cho tới MIG-09)
+        // Tickets -> Customers, Devices, Identity (Receptionist/Technician)
         modelBuilder.Entity<RepairTicket>()
-            .HasOne(t => t.Customer)
+            .HasOne<Customer>()
             .WithMany()
             .HasForeignKey(t => t.CustomerId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<RepairTicket>()
-            .HasOne(t => t.Device)
+            .HasOne<Device>()
             .WithMany()
             .HasForeignKey(t => t.DeviceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RepairTicket>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(t => t.ReceptionistId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<RepairTicket>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(t => t.TechnicianId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Ticket child entities -> Identity / Inventory
+        modelBuilder.Entity<RepairTicketStatusHistory>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(h => h.ChangedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<TicketImage>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(i => i.UploadedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<TicketPart>()
+            .HasOne<Part>()
+            .WithMany()
+            .HasForeignKey(tp => tp.PartId)
             .OnDelete(DeleteBehavior.Restrict);
 
         // SLA -> Tickets (Cascade)

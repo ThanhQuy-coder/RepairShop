@@ -1,14 +1,16 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Devices.Contracts;
 using RepairShop.Application.Modules.Tickets.Contracts.Ports;
 using RepairShop.Application.Modules.Tickets.DTOs;
+using RepairShop.Application.Modules.Tickets.Persistence;
 using RepairShop.Domain.Common;
 
 namespace RepairShop.Application.Modules.Tickets.Queries;
 
 internal sealed class TrackTicketByCodeQueryHandler(
     IRepairTicketRepository ticketRepository,
+    IDeviceLookupContract deviceLookup,
     ITicketQuotesLookup quotesLookup)
     : IRequestHandler<TrackTicketByCodeQuery, PublicTicketTrackingResponse>
 {
@@ -33,6 +35,9 @@ internal sealed class TrackTicketByCodeQueryHandler(
         var ticket = await ticketRepository.GetByTicketCodeForTrackingAsync(request.TicketCode)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketCode);
 
+        var device = await deviceLookup.GetByIdAsync(ticket.DeviceId, cancellationToken);
+        var deviceLabel = device is null ? "Thiết bị" : $"{device.Brand} {device.Model}";
+
         var history = ticket.StatusHistories
             .OrderBy(h => h.ChangedAt)
             .Select(h => new PublicStatusHistoryItem(
@@ -45,7 +50,7 @@ internal sealed class TrackTicketByCodeQueryHandler(
 
         return new PublicTicketTrackingResponse(
             ticket.TicketCode,
-            $"{ticket.Device.Brand} {ticket.Device.Model}",
+            deviceLabel,
             ticket.Status.Code,
             StatusLabels.GetValueOrDefault(ticket.Status.Code, ticket.Status.Name),
             history,

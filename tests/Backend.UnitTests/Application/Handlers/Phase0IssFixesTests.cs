@@ -30,6 +30,7 @@ using RepairShop.Application.Modules.Quotes.Commands;
 using RepairShop.Application.Modules.Quotes.Persistence;
 using RepairShop.Application.Modules.Quotes.Queries;
 using RepairShop.Application.Modules.Tickets.Commands;
+using RepairShop.Application.Modules.Tickets.Persistence;
 using RepairShop.Application.Modules.Tickets.Queries;
 using RepairShop.Application.Modules.Warranty.Persistence;
 using RepairShop.Application.Modules.Warranty.Queries;
@@ -40,7 +41,7 @@ using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using RepairShop.Domain.Modules.Tickets.Enums;
 using RepairShop.Infrastructure.Identity;
 

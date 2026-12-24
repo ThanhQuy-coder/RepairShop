@@ -18,7 +18,7 @@ using RepairShop.Domain.Modules.Notifications.Entities;
 using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Entities;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using RepairShop.Domain.Modules.Warranty.Entities;
 using RepairShop.Infrastructure.Modules.Appointments.Persistence;
 using RepairShop.Infrastructure.Modules.Billing.Persistence;
@@ -34,11 +34,12 @@ using RepairShop.Infrastructure.Modules.Notifications.Persistence;
 using RepairShop.Infrastructure.Modules.Quotes.Persistence;
 using RepairShop.Infrastructure.Modules.Reviews.Persistence;
 using RepairShop.Infrastructure.Modules.SLA.Persistence;
+using RepairShop.Infrastructure.Modules.Tickets.Persistence;
 using RepairShop.Infrastructure.Modules.Warranty.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext, IQuotesDbContext, IAppointmentsDbContext, IWarrantyDbContext
+public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext, IQuotesDbContext, IAppointmentsDbContext, IWarrantyDbContext, ITicketsDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
@@ -120,6 +121,15 @@ public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDi
 
     public void TrackNewInventoryTransaction(InventoryTransaction transaction) =>
         Entry(transaction).State = EntityState.Added;
+
+    public void TrackNewImage(TicketImage image) =>
+        Entry(image).State = EntityState.Added;
+
+    public void TrackNewStatusHistory(RepairTicketStatusHistory history) =>
+        Entry(history).State = EntityState.Added;
+
+    public void TrackNewTicketPart(TicketPart ticketPart) =>
+        Entry(ticketPart).State = EntityState.Added;
 
     public void SetSeedAuditFields(SLAPolicy policy, Guid id, DateTime createdAt, DateTime? updatedAt)
     {

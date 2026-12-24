@@ -6,7 +6,7 @@ using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Reviews.Entities;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using RepairShop.Infrastructure.Persistence;
 
 namespace RepairShop.Infrastructure.Modules.Reviews.Persistence;

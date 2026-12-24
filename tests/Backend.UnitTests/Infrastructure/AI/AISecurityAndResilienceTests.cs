@@ -8,10 +8,10 @@ using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Application.Modules.Appointments.Contracts;
 using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Customers.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Application.Modules.Warranty.Contracts;
 using RepairShop.Application.Modules.Warranty.Queries;
 using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Infrastructure.AI;
 using Xunit;
 
@@ -34,7 +34,7 @@ public class AISecurityAndResilienceTests
     private static AIConsultationClient CreateClient(
         HttpResponseMessage response,
         IWarrantyReadContract? warrantyRead = null,
-        IRepairTicketRepository? ticketRepo = null,
+        ITicketTrackingReadContract? ticketTrackingRead = null,
         ICustomerLookupContract? customerRepo = null)
     {
         var httpClient = new HttpClient(new StubHttpMessageHandler(response))
@@ -64,7 +64,7 @@ public class AISecurityAndResilienceTests
             NullLogger<AIConsultationClient>.Instance,
             null,
             warrantyRead,
-            ticketRepo,
+            ticketTrackingRead,
             customerRepo);
     }
 
@@ -81,18 +81,15 @@ public class AISecurityAndResilienceTests
                 new DateOnly(2026, 9, 1), new DateOnly(2027, 3, 1),
                 "Không áp dụng rơi vỡ", "Active", false, "Gói chuẩn 6T"));
 
-        var staffId = Guid.NewGuid();
-        var checkedInStatus = new RepairStatus(1, RepairStatusCodes.CheckedIn, "Đã tiếp nhận", 1);
-        var assignedStatus = new RepairStatus(2, RepairStatusCodes.Assigned, "Đã phân công", 2);
-        var diagnosingStatus = new RepairStatus(3, RepairStatusCodes.Diagnosing, "Đang kiểm tra", 3);
-        var ticket = new RepairTicket(
-            "RS-20261109-001", Guid.NewGuid(), Guid.NewGuid(), staffId, "Pin tụt nhanh", checkedInStatus);
-        ticket.AssignTechnician(staffId, assignedStatus, staffId);
-        ticket.StartDiagnosis(diagnosingStatus, staffId);
-
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForTrackingAsync("RS-20261109-001"))
-            .ReturnsAsync(ticket);
+        var ticketRepo = new Mock<ITicketTrackingReadContract>();
+        ticketRepo.Setup(r => r.GetTrackingByCodeAsync("RS-20261109-001", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketTrackingSummaryDto(
+                Guid.NewGuid(), "RS-20261109-001", Guid.NewGuid(), "iPhone 13",
+                RepairStatusCodes.Diagnosing, "Đang kiểm tra",
+                [
+                    new TicketTrackingHistoryItemDto(RepairStatusCodes.Assigned, "Đã phân công", DateTime.UtcNow.AddMinutes(-10)),
+                    new TicketTrackingHistoryItemDto(RepairStatusCodes.Diagnosing, "Đang kiểm tra", DateTime.UtcNow)
+                ]));
 
         var aiBody = new
         {
@@ -200,7 +197,7 @@ public class AISecurityAndResilienceTests
     {
         var customerRepo = new Mock<ICustomerLookupContract>();
         var warrantyRead = new Mock<IWarrantyReadContract>();
-        var ticketRepo = new Mock<IRepairTicketRepository>();
+        var ticketRepo = new Mock<ITicketTrackingReadContract>();
         warrantyRead.Setup(r => r.GetActivePackagesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
         var aiBody = new
@@ -231,7 +228,7 @@ public class AISecurityAndResilienceTests
         Assert.Equal("NEED_CLARIFICATION", result.Status);
         customerRepo.Verify(r => r.GetByUserIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         warrantyRead.Verify(r => r.GetByCustomerIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
-        ticketRepo.Verify(r => r.GetByCustomerForHistoryAsync(It.IsAny<Guid>()), Times.Never);
+        ticketRepo.Verify(r => r.GetTrackingByCustomerIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -248,15 +245,15 @@ public class AISecurityAndResilienceTests
         warrantyRead.Setup(r => r.GetByCustomerIdAsync(customer.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync([new WarrantySummaryDto("BH-CUS-01", Guid.NewGuid(), "RS-CUS-01", "Samsung Galaxy S24", new DateOnly(2026, 10, 1), new DateOnly(2027, 4, 1), "Active", false)]);
 
-        var staffId = Guid.NewGuid();
-        var ticket = new RepairTicket(
-            "RS-CUS-01", customer.Id, Guid.NewGuid(), staffId, "Lỗi sạc",
-            new RepairStatus(1, RepairStatusCodes.CheckedIn, "Đã tiếp nhận", 1));
-        ticket.AssignTechnician(staffId, new RepairStatus(2, RepairStatusCodes.Assigned, "Đã phân công", 2), staffId);
-        ticket.StartDiagnosis(new RepairStatus(3, RepairStatusCodes.Diagnosing, "Đang kiểm tra", 3), staffId);
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByCustomerForHistoryAsync(customer.Id))
-            .ReturnsAsync([ticket]);
+        var ticketRepo = new Mock<ITicketTrackingReadContract>();
+        ticketRepo.Setup(r => r.GetTrackingByCustomerIdAsync(customer.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new TicketTrackingSummaryDto(
+                Guid.NewGuid(), "RS-CUS-01", Guid.NewGuid(), "Samsung Galaxy S24",
+                RepairStatusCodes.Diagnosing, "Đang kiểm tra",
+                [
+                    new TicketTrackingHistoryItemDto(RepairStatusCodes.Assigned, "Đã phân công", DateTime.UtcNow.AddMinutes(-10)),
+                    new TicketTrackingHistoryItemDto(RepairStatusCodes.Diagnosing, "Đang kiểm tra", DateTime.UtcNow)
+                ])]);
 
         var aiBody = new
         {
@@ -288,7 +285,7 @@ public class AISecurityAndResilienceTests
         Assert.Equal("SUCCESS", result.Status);
         customerRepo.Verify(r => r.GetByUserIdAsync(userId, It.IsAny<CancellationToken>()), Times.Once);
         warrantyRead.Verify(r => r.GetByCustomerIdAsync(customer.Id, It.IsAny<CancellationToken>()), Times.Once);
-        ticketRepo.Verify(r => r.GetByCustomerForHistoryAsync(customer.Id), Times.Once);
+        ticketRepo.Verify(r => r.GetTrackingByCustomerIdAsync(customer.Id, It.IsAny<CancellationToken>()), Times.Once);
         Assert.NotNull(result.Tracking);
         Assert.Equal("RS-CUS-01", result.Tracking!.Tickets.Single().TicketCode);
     }

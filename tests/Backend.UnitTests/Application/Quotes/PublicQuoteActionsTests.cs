@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Devices.Contracts;
+using RepairShop.Application.Modules.Devices.Contracts.DTOs;
 using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Modules.Quotes.Commands;
 using RepairShop.Application.Modules.Quotes.Persistence;
@@ -10,6 +12,7 @@ using RepairShop.Application.Modules.Quotes.Validators;
 using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
 using RepairShop.Application.Modules.Tickets.Contracts.Ports;
+using RepairShop.Application.Modules.Tickets.Persistence;
 using RepairShop.Application.Modules.Tickets.Queries;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
@@ -18,7 +21,7 @@ using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 
 namespace RepairShop.UnitTests.Application.Quotes;
 
@@ -56,9 +59,6 @@ public class PublicQuoteActionsTests
             receptionistId,
             "Pin tụt nhanh",
             Status(1, RepairStatusCodes.CheckedIn, "Đã tiếp nhận"));
-
-        SetProperty(ticket, nameof(RepairTicket.Customer), customer);
-        SetProperty(ticket, nameof(RepairTicket.Device), device);
 
         ticket.AssignTechnician(techId, Status(2, RepairStatusCodes.Assigned), receptionistId);
         ticket.StartDiagnosis(Status(3, RepairStatusCodes.Diagnosing), techId);
@@ -119,7 +119,11 @@ public class PublicQuoteActionsTests
         quotesLookup.Setup(q => q.GetLatestPublicQuoteByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(PublicQuoteActionHelper.ToPublicDto(latestQuote));
 
-        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object, quotesLookup.Object);
+        var deviceLookup = new Mock<IDeviceLookupContract>();
+        deviceLookup.Setup(d => d.GetByIdAsync(ticket.DeviceId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeviceSummaryDto(ticket.DeviceId, ticket.CustomerId, null, DeviceType.Phone, "iPhone", "13", null));
+
+        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object, deviceLookup.Object, quotesLookup.Object);
         var result = await handler.Handle(new TrackTicketByCodeQuery(ticket.TicketCode), CancellationToken.None);
 
         Assert.NotNull(result.LatestQuote);
@@ -142,7 +146,11 @@ public class PublicQuoteActionsTests
         quotesLookup.Setup(q => q.GetLatestPublicQuoteByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((PublicQuoteDto?)null);
 
-        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object, quotesLookup.Object);
+        var deviceLookup = new Mock<IDeviceLookupContract>();
+        deviceLookup.Setup(d => d.GetByIdAsync(ticket.DeviceId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeviceSummaryDto(ticket.DeviceId, ticket.CustomerId, null, DeviceType.Phone, "iPhone", "13", null));
+
+        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object, deviceLookup.Object, quotesLookup.Object);
         var result = await handler.Handle(new TrackTicketByCodeQuery(ticket.TicketCode), CancellationToken.None);
 
         Assert.Null(result.LatestQuote);

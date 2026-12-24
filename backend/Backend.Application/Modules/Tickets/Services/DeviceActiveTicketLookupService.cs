@@ -1,5 +1,5 @@
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Devices.Contracts.Ports;
+using RepairShop.Application.Modules.Tickets.Persistence;
 
 namespace RepairShop.Application.Modules.Tickets.Services;
 

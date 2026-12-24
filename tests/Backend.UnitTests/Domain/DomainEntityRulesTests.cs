@@ -10,7 +10,7 @@ using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Reviews.Entities;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Tickets.Entities;
 using RepairShop.Domain.Modules.Tickets.Enums;
 using RepairShop.Domain.Modules.Warranty.Entities;
 using RepairShop.Domain.Modules.Warranty.Enums;
@@ -152,7 +152,9 @@ public class DomainEntityRulesTests
         var part = new Part("IC nguồn", "SKU-IC", 100_000m, 250_000m);
         var inv = new Inventory(part.Id);
         inv.Add(1);
-        ticket.UsePart(part, inv, 1, techId);
+        var tx = inv.RecordAutoExport(1, ticket.Id, techId);
+        Assert.NotNull(tx);
+        ticket.AddUsedPart(part.Id, 1, part.UnitPrice, part.CostPrice);
         Assert.Single(ticket.TicketParts);
         Assert.Equal(100_000m, ticket.TicketParts.First().CostPriceAtUse);
 

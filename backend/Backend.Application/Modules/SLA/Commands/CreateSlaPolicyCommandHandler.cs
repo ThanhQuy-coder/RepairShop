@@ -1,7 +1,7 @@
 using MediatR;
+using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Modules.SLA.DTOs;
 using RepairShop.Application.Modules.SLA.Persistence;
-using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.SLA.Entities;
 
 namespace RepairShop.Application.Modules.SLA.Commands;
@@ -13,7 +13,7 @@ internal sealed class CreateSlaPolicyCommandHandler(ISlaPolicyRepository reposit
         CreateSlaPolicyCommand request, CancellationToken cancellationToken)
     {
         if (await repository.ExistsAsync(request.StatusCode, request.DeviceType, cancellationToken))
-            throw new InvalidTicketOperationException("Đã tồn tại chính sách SLA cho tổ hợp này.");
+            throw new ConflictException("Đã tồn tại chính sách SLA cho tổ hợp này.");
 
         var policy = new SLAPolicy(request.StatusCode, request.DeviceType, request.DurationMinutes);
         await repository.AddAsync(policy, cancellationToken);

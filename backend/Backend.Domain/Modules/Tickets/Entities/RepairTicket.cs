@@ -1,0 +1,291 @@
+using RepairShop.Domain.Common;
+using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Tickets.Enums;
+using RepairShop.Domain.Modules.Tickets.Events;
+
+namespace RepairShop.Domain.Modules.Tickets.Entities;
+
+public class RepairTicket : BaseEntity
+{
+    private const int MaxImagesPerTicket = 12;
+    private const int MaxImagesPerType = 6;
+    public string TicketCode { get; private set; } = default!;
+    public Guid CustomerId { get; private set; }
+    public Guid DeviceId { get; private set; }
+    public Guid ReceptionistId { get; private set; }
+    public Guid? TechnicianId { get; private set; }
+    public int StatusId { get; private set; }
+    public string IssueReported { get; private set; } = default!;
+    public string? DiagnosisResult { get; private set; }
+    public string? Notes { get; private set; }
+    public decimal DiagnosticDeposit { get; private set; }
+    public Guid? ParentTicketId { get; private set; }
+
+    public DateTime ReceivedAt { get; private set; }
+    public DateTime? CompletedAt { get; private set; }
+    public DateTime? DeliveredAt { get; private set; }
+
+    public RepairStatus Status { get; private set; } = default!;
+    public RepairTicket? ParentTicket { get; private set; }
+    public ICollection<RepairTicket> WarrantyTickets { get; private set; } = new List<RepairTicket>();
+
+    private readonly List<TicketImage> _images = new();
+    public IReadOnlyCollection<TicketImage> Images => _images.AsReadOnly();
+
+    private readonly List<RepairTicketStatusHistory> _statusHistories = new();
+    public IReadOnlyCollection<RepairTicketStatusHistory> StatusHistories => _statusHistories.AsReadOnly();
+
+    private readonly List<TicketPart> _ticketParts = new();
+    public IReadOnlyCollection<TicketPart> TicketParts => _ticketParts.AsReadOnly();
+
+    public string? ConditionNotes { get; private set; }
+    public string? RiskWarning { get; private set; }
+
+    public string? RootCause { get; private set; }
+    public string? RecommendedRepair { get; private set; }
+    public string? RequiredPartsNote { get; private set; }
+
+    public string? CompletionNotes { get; private set; }
+
+    private RepairTicket() { } // for EF Core
+
+    public RepairTicket(string ticketCode, Guid customerId, Guid deviceId, Guid receptionistId,
+        string issueReported, RepairStatus checkedInStatus, decimal diagnosticDeposit = 0,
+        Guid? parentTicketId = null)
+    {
+        if (string.IsNullOrWhiteSpace(ticketCode))
+            throw new DomainException("TicketCode không được để trống.");
+        if (string.IsNullOrWhiteSpace(issueReported))
+            throw new DomainException("Mô tả lỗi (IssueReported) không được để trống.");
+        if (checkedInStatus.Code != RepairStatusCodes.CheckedIn)
+            throw new DomainException("Ticket mới tạo bắt buộc phải ở trạng thái CHECKED_IN.");
+        if (diagnosticDeposit < 0)
+            throw new DomainException("Tiền cọc chẩn đoán không thể âm.");
+        if (parentTicketId == null && diagnosticDeposit < 0)
+            throw new DomainException("Tiền cọc không hợp lệ.");
+
+        TicketCode = ticketCode;
+        CustomerId = customerId;
+        DeviceId = deviceId;
+        ReceptionistId = receptionistId;
+        IssueReported = issueReported;
+        DiagnosticDeposit = diagnosticDeposit;
+        ParentTicketId = parentTicketId;
+        ReceivedAt = DateTime.UtcNow;
+
+        StatusId = checkedInStatus.Id;
+        Status = checkedInStatus;
+
+        AddDomainEvent(new TicketCreatedDomainEvent(Id, DeviceId, checkedInStatus.Code, ReceivedAt));
+    }
+
+    public void AddImage(string imageUrl, ImageType imageType, Guid uploadedByUserId, string? caption = null)
+    {
+        if (string.IsNullOrWhiteSpace(imageUrl))
+            throw new DomainException("URL ảnh không được để trống.");
+
+        EnsureCanAddImage(imageType);
+
+        _images.Add(new TicketImage(Id, imageUrl, imageType, uploadedByUserId, caption));
+        MarkUpdated();
+    }
+
+    public void EnsureCanAddImage(ImageType imageType)
+    {
+        if (_images.Count >= MaxImagesPerTicket)
+            throw new DomainException($"Mỗi phiếu sửa chữa chỉ được lưu tối đa {MaxImagesPerTicket} ảnh.");
+
+        var imagesOfType = _images.Count(image => image.ImageType == imageType);
+        if (imageType is ImageType.BeforeRepair or ImageType.AfterRepair &&
+            imagesOfType >= MaxImagesPerType)
+        {
+            var imageTypeLabel = imageType == ImageType.BeforeRepair ? "trước sửa chữa" : "sau sửa chữa";
+            throw new DomainException(
+                $"Mỗi phiếu sửa chữa chỉ được lưu tối đa {MaxImagesPerType} ảnh {imageTypeLabel}.");
+        }
+
+        var terminalStatuses = new[] { RepairStatusCodes.Delivered, RepairStatusCodes.ClosedRejected };
+        if (terminalStatuses.Contains(Status.Code))
+            throw new DomainException("Không thể thêm ảnh khi ticket đã kết thúc (đã bàn giao hoặc đã đóng).");
+
+        var beforeRepairAllowedStatuses = new[]
+        {
+            RepairStatusCodes.CheckedIn, RepairStatusCodes.Assigned, RepairStatusCodes.Diagnosing,
+            RepairStatusCodes.WaitingApproval, RepairStatusCodes.OnHold, RepairStatusCodes.WaitingParts
+        };
+
+        if (imageType == ImageType.BeforeRepair && !beforeRepairAllowedStatuses.Contains(Status.Code))
+            throw new DomainException("Ảnh BEFORE_REPAIR chỉ được thêm trước khi bắt đầu sửa chữa.");
+
+        if (imageType == ImageType.AfterRepair &&
+            Status.Code is not (RepairStatusCodes.InRepair or RepairStatusCodes.QaTesting or RepairStatusCodes.ReadyForPickup))
+            throw new DomainException("Ảnh AFTER_REPAIR chỉ được thêm khi đang/đã sửa chữa xong.");
+    }
+
+    public void AssignTechnician(Guid technicianId, RepairStatus assignedStatus, Guid changedByUserId, string? note = null)
+    {
+        TechnicianId = technicianId;
+        ChangeStatus(assignedStatus, changedByUserId, note);
+    }
+
+    public void StartDiagnosis(RepairStatus diagnosingStatus, Guid changedByUserId, string? note = null)
+    {
+        EnsureTechnicianAssigned();
+
+        ChangeStatus(diagnosingStatus, changedByUserId, note);
+    }
+
+    public void SubmitDiagnosis(string diagnosisResult, string? rootCause, string? recommendedRepair,
+        string? requiredPartsNote)
+    {
+        if (Status.Code != RepairStatusCodes.Diagnosing)
+            throw new DomainException(
+                $"Chỉ ghi nhận chẩn đoán khi ticket ở trạng thái DIAGNOSING (hiện tại: '{Status.Code}').");
+        if (string.IsNullOrWhiteSpace(diagnosisResult))
+            throw new DomainException("Kết quả chẩn đoán không được để trống.");
+
+        DiagnosisResult = diagnosisResult;
+        RootCause = rootCause;
+        RecommendedRepair = recommendedRepair;
+        RequiredPartsNote = requiredPartsNote;
+        MarkUpdated();
+    }
+
+    public void AddNote(string note)
+    {
+        if (string.IsNullOrWhiteSpace(note)) return;
+        Notes = string.IsNullOrWhiteSpace(Notes) ? note : $"{Notes}\n{note}";
+        MarkUpdated();
+    }
+
+    public void SubmitQuote(RepairStatus waitingApprovalStatus, Guid changedByUserId, string? note = null)
+    {
+        if (string.IsNullOrWhiteSpace(DiagnosisResult))
+            throw new DomainException("Phải có kết quả chẩn đoán trước khi gửi báo giá cho khách.");
+
+        ChangeStatus(waitingApprovalStatus, changedByUserId, note);
+    }
+
+    public void ApproveQuote(RepairStatus nextStatus, Guid changedByUserId, string? note = null)
+    {
+        if (nextStatus.Code is not (RepairStatusCodes.InRepair or RepairStatusCodes.WaitingParts))
+            throw new DomainException("Sau khi duyệt báo giá chỉ có thể chuyển sang IN_REPAIR hoặc WAITING_PARTS.");
+
+        ChangeStatus(nextStatus, changedByUserId, note);
+    }
+
+    public void RejectQuote(RepairStatus closedStatus, Guid changedByUserId, string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new DomainException("Phải nêu lý do khi từ chối báo giá.");
+
+        ChangeStatus(closedStatus, changedByUserId, reason);
+    }
+
+    public void StartRepair(RepairStatus inRepairStatus, Guid changedByUserId, string? note = null)
+    {
+        if (Status.Code is not (RepairStatusCodes.WaitingParts or RepairStatusCodes.OnHold))
+            throw new DomainException($"Không thể bắt đầu sửa chữa từ trạng thái hiện tại '{Status.Code}'.");
+
+        ChangeStatus(inRepairStatus, changedByUserId, note);
+    }
+
+    public void StartQualityCheck(RepairStatus qaStatus, Guid changedByUserId, string? note = null)
+    {
+        ChangeStatus(qaStatus, changedByUserId, note);
+    }
+
+    public void PassQualityCheck(RepairStatus readyStatus, Guid changedByUserId, string? note = null)
+    {
+        EnsureHasEverBeenInRepair();
+
+        ChangeStatus(readyStatus, changedByUserId, note);
+        CompletedAt = DateTime.UtcNow;
+    }
+
+    public void FailQualityCheck(RepairStatus inRepairStatus, Guid changedByUserId, string note)
+    {
+        if (string.IsNullOrWhiteSpace(note))
+            throw new DomainException("Phải ghi chú lý do khi QA không đạt.");
+
+        ChangeStatus(inRepairStatus, changedByUserId, note);
+    }
+
+    public void Deliver(RepairStatus deliveredStatus, Guid changedByUserId, bool hasInvoice, bool isInvoicePaid, string? note = null)
+    {
+        if (!hasInvoice)
+            throw new DomainException("Phải xuất hóa đơn trước khi bàn giao thiết bị.");
+        if (!isInvoicePaid)
+            throw new DomainException("Hóa đơn chưa được thanh toán, không thể bàn giao thiết bị.");
+
+        ChangeStatus(deliveredStatus, changedByUserId, note);
+        DeliveredAt = DateTime.UtcNow;
+    }
+
+    public TicketPart AddUsedPart(Guid partId, int quantity, decimal unitPriceAtUse, decimal costPriceAtUse)
+    {
+        if (Status.Code != RepairStatusCodes.InRepair)
+            throw new DomainException("Chỉ ghi nhận linh kiện sử dụng khi ticket đang ở trạng thái IN_REPAIR.");
+
+        var ticketPart = new TicketPart(Id, partId, quantity, unitPriceAtUse, costPriceAtUse);
+        _ticketParts.Add(ticketPart);
+        MarkUpdated();
+        return ticketPart;
+    }
+
+    private void ChangeStatus(RepairStatus newStatus, Guid changedByUserId, string? note)
+    {
+        RepairTicketStateMachine.EnsureCanTransition(Status.Code, newStatus.Code);
+
+        var previousStatusCode = Status.Code;
+        StatusId = newStatus.Id;
+        Status = newStatus;
+        _statusHistories.Add(new RepairTicketStatusHistory(Id, newStatus, changedByUserId, note));
+        MarkUpdated();
+
+        AddDomainEvent(new TicketStatusChangedDomainEvent(
+            Id, DeviceId, previousStatusCode, newStatus.Code, DateTime.UtcNow));
+    }
+
+    private void EnsureTechnicianAssigned()
+    {
+        if (TechnicianId is null)
+            throw new DomainException("Ticket chưa được gán kỹ thuật viên.");
+    }
+
+    private void EnsureHasEverBeenInRepair()
+    {
+        if (!_statusHistories.Any(h => h.Status.Code == RepairStatusCodes.InRepair))
+            throw new DomainException("Ticket phải từng ở trạng thái IN_REPAIR trước khi được đánh dấu QA đạt.");
+    }
+
+    public void RecordInitialStatusHistory(Guid receptionistId)
+    {
+        if (_statusHistories.Count > 0)
+            throw new DomainException("Ticket đã có lịch sử trạng thái, không thể ghi lại lịch sử khởi tạo.");
+
+        _statusHistories.Add(new RepairTicketStatusHistory(Id, Status, receptionistId, "Tiếp nhận thiết bị"));
+    }
+
+    public void RecordIntakeCondition(string? conditionNotes, string? riskWarning)
+    {
+        if (Status.Code != RepairStatusCodes.CheckedIn)
+            throw new DomainException(
+                "Chỉ được ghi/sửa tình trạng tiếp nhận khi ticket còn ở trạng thái CHECKED_IN.");
+
+        ConditionNotes = conditionNotes;
+        RiskWarning = riskWarning;
+        MarkUpdated();
+    }
+
+    public void RecordCompletionNotes(string completionNotes)
+    {
+        if (Status.Code != RepairStatusCodes.InRepair)
+            throw new DomainException("Chỉ ghi nhận ghi chú hoàn tất khi ticket đang ở trạng thái IN_REPAIR.");
+        if (string.IsNullOrWhiteSpace(completionNotes))
+            throw new DomainException("Ghi chú hoàn tất không được để trống.");
+
+        CompletionNotes = completionNotes;
+        MarkUpdated();
+    }
+}
