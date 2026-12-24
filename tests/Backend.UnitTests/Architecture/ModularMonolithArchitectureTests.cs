@@ -53,7 +53,10 @@ public sealed class ModularMonolithArchitectureTests
         "SLA",
         "Inspections",
         "Billing",
-        "Reviews"
+        "Reviews",
+        "Quotes",
+        "Appointments",
+        "Warranty"
     };
 
     /// <summary>

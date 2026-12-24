@@ -4,6 +4,8 @@ using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
 
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+
 namespace RepairShop.Application.Modules.Tickets.Commands;
 
 public record StartDiagnosisCommand(Guid TicketId) : IRequest<TicketResponse>;

@@ -6,14 +6,13 @@ using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Inventory.Enums;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Billing.Entities;
-using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Tickets.Enums;
-using RepairShop.Domain.Modules.Warranty;
+using RepairShop.Domain.Modules.Warranty.Entities;
 using RepairShop.Domain.Modules.Warranty.Enums;
 
 namespace RepairShop.UnitTests.Domain;
@@ -177,14 +176,11 @@ public class DomainEntityRulesTests
 
         // Warranty & Review after Delivered
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var warranty = ticket.CreateWarranty("WR-001", today, today.AddMonths(6), "Bảo hành 6 tháng");
-        Assert.Throws<DomainException>(() =>
-            ticket.CreateWarranty("WR-002", today, today.AddMonths(6), "Duplicate"));
-        ticket.EnsureCanCreateWarrantyClaim();
+        var warranty = new Warranty("WR-001", ticket.Id, today, today.AddMonths(6), "Bảo hành 6 tháng");
+        Assert.Equal(WarrantyStatus.Active, warranty.Status);
 
         warranty.Void("Khách tự ý tháo máy");
         Assert.Equal(WarrantyStatus.Voided, warranty.Status);
-        Assert.Throws<DomainException>(() => ticket.EnsureCanCreateWarrantyClaim());
 
         var review = new Review(ticket.Id, ticket.CustomerId, 5, "Rất hài lòng");
         Assert.Equal(5, review.Rating);

@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Warranty.Validators;
 
-public class CreateWarrantyClaimCommandValidator : AbstractValidator<CreateWarrantyClaimCommand>
+internal sealed class CreateWarrantyClaimCommandValidator : AbstractValidator<CreateWarrantyClaimCommand>
 {
     public CreateWarrantyClaimCommandValidator()
     {

@@ -1,8 +1,8 @@
 using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Appointments.DTOs;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
+using RepairShop.Domain.Modules.Appointments.Entities;
 using System.Security.Cryptography;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -11,9 +11,11 @@ using RepairShop.Domain.Common;
 using RepairShop.Application.Modules.Appointments.Mappings;
 using RepairShop.Application.Modules.Appointments.Services;
 
+using RepairShop.Application.Modules.Appointments.Persistence;
+
 namespace RepairShop.Application.Modules.Appointments.Commands;
 
-public class CreateAppointmentCommandHandler : IRequestHandler<CreateAppointmentCommand, AppointmentResponse>
+internal sealed class CreateAppointmentCommandHandler : IRequestHandler<CreateAppointmentCommand, AppointmentResponse>
 {
     private readonly ITimeSlotConfigRepository _slotRepo;
     private readonly IAppointmentRepository _appointmentRepo;

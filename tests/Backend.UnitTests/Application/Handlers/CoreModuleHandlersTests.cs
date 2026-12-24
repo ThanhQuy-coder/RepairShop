@@ -23,7 +23,7 @@ using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inspections.Entities;
 using RepairShop.Domain.Modules.Inspections.Enums;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Tickets;
 using Xunit;
@@ -45,7 +45,6 @@ public class CoreModuleHandlersTests
         var quote = new Quote(ticket.Id, "Báo giá cụm sạc", staffId);
         quote.AddItem(QuoteItemType.Service, "Thay cụm sạc", 1, 450000m, serviceId: Guid.NewGuid());
         if (approveQuote) quote.Approve();
-        ticket.AttachQuote(quote);
 
         ticket.SubmitQuote(Status(4, RepairStatusCodes.WaitingApproval), staffId);
         ticket.ApproveQuote(Status(5, RepairStatusCodes.InRepair), staffId);

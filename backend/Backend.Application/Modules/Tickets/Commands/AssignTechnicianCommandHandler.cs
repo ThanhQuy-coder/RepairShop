@@ -9,6 +9,8 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Domain.Common.Exceptions;
 
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+
 namespace RepairShop.Application.Modules.Tickets.Commands;
 
 public class AssignTechnicianCommandHandler : IRequestHandler<AssignTechnicianCommand, TicketResponse>

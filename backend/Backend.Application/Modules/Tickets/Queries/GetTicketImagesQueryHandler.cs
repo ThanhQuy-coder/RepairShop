@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;

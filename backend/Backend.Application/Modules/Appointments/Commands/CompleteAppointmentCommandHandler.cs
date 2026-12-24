@@ -2,14 +2,16 @@ using RepairShop.Application.Modules.Notifications.Contracts;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
 using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.Mappings;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Domain.Modules.Appointments.Entities;
+
+using RepairShop.Application.Modules.Appointments.Persistence;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;
 
-public class CompleteAppointmentCommandHandler
+internal sealed class CompleteAppointmentCommandHandler
     : IRequestHandler<CompleteAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _appointmentRepository;

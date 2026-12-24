@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Appointments.Validators;
 
-public class CreateAppointmentCommandValidator : AbstractValidator<CreateAppointmentCommand>
+internal sealed class CreateAppointmentCommandValidator : AbstractValidator<CreateAppointmentCommand>
 {
     public CreateAppointmentCommandValidator()
     {

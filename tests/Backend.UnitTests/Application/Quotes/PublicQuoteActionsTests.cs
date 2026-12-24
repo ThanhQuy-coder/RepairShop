@@ -1,18 +1,22 @@
-using RepairShop.Application.Modules.Notifications.Contracts;
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Modules.Quotes.Commands;
+using RepairShop.Application.Modules.Quotes.Persistence;
 using RepairShop.Application.Modules.Quotes.Validators;
+using RepairShop.Application.Modules.Tickets.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts.Ports;
 using RepairShop.Application.Modules.Tickets.Queries;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Tickets;
 
@@ -32,7 +36,7 @@ public class PublicQuoteActionsTests
         prop!.SetValue(target, value);
     }
 
-    private static (RepairTicket Ticket, Quote LatestQuote) CreateTicketWaitingApproval(
+    private static (RepairTicket Ticket, TicketQuoteWorkflowContextDto Context, List<Quote> Quotes, Quote LatestQuote) CreateTicketWaitingApproval(
         string ticketCode = "RT-20261122-1234",
         string customerPhone = "0901234567",
         Guid? customerUserId = null,
@@ -60,6 +64,7 @@ public class PublicQuoteActionsTests
         ticket.StartDiagnosis(Status(3, RepairStatusCodes.Diagnosing), techId);
         ticket.SubmitDiagnosis("Pin chai", "Lão hóa pin", "Thay pin mới", null);
 
+        var quotes = new List<Quote>();
         Quote latestQuote = null!;
         if (attachQuote)
         {
@@ -69,25 +74,30 @@ public class PublicQuoteActionsTests
                 v1.AddItem(QuoteItemType.Service, "Thay pin", 1, 500000m, serviceId: Guid.NewGuid());
                 v1.Reject("Giá cao");
                 v1.MarkNeedsRequote();
-                ticket.AttachQuote(v1);
+                quotes.Add(v1);
                 ticket.SubmitQuote(Status(4, RepairStatusCodes.WaitingApproval), receptionistId);
 
                 var v2 = new Quote(ticket.Id, "Báo giá lần 2", receptionistId, version: 2, previousQuoteId: v1.Id);
                 v2.AddItem(QuoteItemType.Service, "Thay pin chuẩn", 1, 350000m, serviceId: Guid.NewGuid());
-                ticket.AttachQuote(v2);
+                quotes.Add(v2);
                 latestQuote = v2;
             }
             else
             {
                 var quote = new Quote(ticket.Id, "Báo giá thay pin", receptionistId, version: 1);
                 quote.AddItem(QuoteItemType.Service, "Thay pin iPhone 13", 1, 400000m, serviceId: Guid.NewGuid());
-                ticket.AttachQuote(quote);
+                quotes.Add(quote);
                 ticket.SubmitQuote(Status(4, RepairStatusCodes.WaitingApproval), receptionistId);
                 latestQuote = quote;
             }
         }
 
-        return (ticket, latestQuote);
+        var context = new TicketQuoteWorkflowContextDto(
+            ticket.Id, ticket.TicketCode, ticket.Status.Code,
+            customer.Id, customer.UserId, customer.Phone,
+            receptionistId, techId, ticket.DiagnosisResult, device.DeviceType);
+
+        return (ticket, context, quotes, latestQuote);
     }
 
     private static Mock<IUnitOfWork> CreateImmediateUnitOfWorkMock()
@@ -101,11 +111,15 @@ public class PublicQuoteActionsTests
     [Fact]
     public async Task TrackTicketByCode_WhenQuotesExist_ReturnsLatestQuoteVersionWithItems()
     {
-        var (ticket, latestQuote) = CreateTicketWaitingApproval(includePreviousRejectedQuote: true);
+        var (ticket, _, _, latestQuote) = CreateTicketWaitingApproval(includePreviousRejectedQuote: true);
         var ticketRepo = new Mock<IRepairTicketRepository>();
         ticketRepo.Setup(r => r.GetByTicketCodeForTrackingAsync(ticket.TicketCode)).ReturnsAsync(ticket);
 
-        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object);
+        var quotesLookup = new Mock<ITicketQuotesLookup>();
+        quotesLookup.Setup(q => q.GetLatestPublicQuoteByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(PublicQuoteActionHelper.ToPublicDto(latestQuote));
+
+        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object, quotesLookup.Object);
         var result = await handler.Handle(new TrackTicketByCodeQuery(ticket.TicketCode), CancellationToken.None);
 
         Assert.NotNull(result.LatestQuote);
@@ -120,11 +134,15 @@ public class PublicQuoteActionsTests
     [Fact]
     public async Task TrackTicketByCode_WhenNoQuotesExist_ReturnsNullLatestQuote()
     {
-        var (ticket, _) = CreateTicketWaitingApproval(attachQuote: false);
+        var (ticket, _, _, _) = CreateTicketWaitingApproval(attachQuote: false);
         var ticketRepo = new Mock<IRepairTicketRepository>();
         ticketRepo.Setup(r => r.GetByTicketCodeForTrackingAsync(ticket.TicketCode)).ReturnsAsync(ticket);
 
-        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object);
+        var quotesLookup = new Mock<ITicketQuotesLookup>();
+        quotesLookup.Setup(q => q.GetLatestPublicQuoteByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((PublicQuoteDto?)null);
+
+        var handler = new TrackTicketByCodeQueryHandler(ticketRepo.Object, quotesLookup.Object);
         var result = await handler.Handle(new TrackTicketByCodeQuery(ticket.TicketCode), CancellationToken.None);
 
         Assert.Null(result.LatestQuote);
@@ -134,32 +152,29 @@ public class PublicQuoteActionsTests
     public async Task PublicApproveQuote_WalkInGuestWithMatchingFormattedPhone_ApprovesQuoteMovesToInRepairAndNotifiesTech()
     {
         var techId = Guid.NewGuid();
-        var (ticket, quote) = CreateTicketWaitingApproval(
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(
             customerPhone: "0901234567",
             customerUserId: null,
             technicianId: techId);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(context);
 
-        var statusRepo = new Mock<IRepairStatusRepository>();
-        statusRepo.Setup(r => r.GetByCodeAsync(RepairStatusCodes.InRepair))
-            .ReturnsAsync(Status(5, RepairStatusCodes.InRepair, "Đang sửa chữa"));
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
-        var uow = CreateImmediateUnitOfWorkMock();
         var notification = new Mock<INotificationService>();
-        var logger = new Mock<ILogger<PublicApproveQuoteCommandHandler>>();
-
         var handler = new PublicApproveQuoteCommandHandler(
-            ticketRepo.Object,
-            statusRepo.Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
-            uow.Object,
+            CreateImmediateUnitOfWorkMock().Object,
             notification.Object,
-            logger.Object);
+            new Mock<ILogger<PublicApproveQuoteCommandHandler>>().Object);
 
         var result = await handler.Handle(
             new PublicApproveQuoteCommand(ticket.TicketCode, quote.Id, "0901 234 567"),
@@ -167,10 +182,8 @@ public class PublicQuoteActionsTests
 
         Assert.Equal("Approved", result.Status);
         Assert.Equal(QuoteStatus.Approved, quote.Status);
-        Assert.Equal(RepairStatusCodes.InRepair, ticket.Status.Code);
-        Assert.Equal(ticket.ReceptionistId, ticket.StatusHistories.Last().ChangedByUserId);
-        ticketRepo.Verify(r => r.TrackNewStatusHistory(It.IsAny<RepairTicketStatusHistory>()), Times.Once);
-        ticketRepo.Verify(r => r.SaveChangesAsync(), Times.Once);
+        quoteRepo.Verify(r => r.SaveChangesAsync(), Times.Once);
+        workflow.Verify(w => w.ApproveQuoteAsync(ticket.Id, ticket.ReceptionistId, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
         notification.Verify(
             n => n.CreateAsync(
                 techId,
@@ -185,17 +198,21 @@ public class PublicQuoteActionsTests
     [Fact]
     public async Task PublicApproveQuote_WalkInGuestWithWrongPhone_ThrowsForbiddenException()
     {
-        var (ticket, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(context);
+
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
         var handler = new PublicApproveQuoteCommandHandler(
-            ticketRepo.Object,
-            new Mock<IRepairStatusRepository>().Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
             new Mock<INotificationService>().Object,
@@ -209,17 +226,21 @@ public class PublicQuoteActionsTests
     [Fact]
     public async Task PublicApproveQuote_GuestMissingPhone_ThrowsForbiddenException()
     {
-        var (ticket, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(context);
+
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
         var handler = new PublicApproveQuoteCommandHandler(
-            ticketRepo.Object,
-            new Mock<IRepairStatusRepository>().Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
             new Mock<INotificationService>().Object,
@@ -234,23 +255,23 @@ public class PublicQuoteActionsTests
     public async Task PublicApproveQuote_LoggedInOwningCustomerWithoutPhone_SucceedsAndUsesCustomerUserId()
     {
         var customerUserId = Guid.NewGuid();
-        var (ticket, quote) = CreateTicketWaitingApproval(
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(
             customerPhone: "0901234567",
             customerUserId: customerUserId);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(context);
 
-        var statusRepo = new Mock<IRepairStatusRepository>();
-        statusRepo.Setup(r => r.GetByCodeAsync(RepairStatusCodes.InRepair))
-            .ReturnsAsync(Status(5, RepairStatusCodes.InRepair, "Đang sửa chữa"));
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns(customerUserId);
 
         var handler = new PublicApproveQuoteCommandHandler(
-            ticketRepo.Object,
-            statusRepo.Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
             new Mock<INotificationService>().Object,
@@ -261,25 +282,29 @@ public class PublicQuoteActionsTests
             CancellationToken.None);
 
         Assert.Equal("Approved", result.Status);
-        Assert.Equal(customerUserId, ticket.StatusHistories.Last().ChangedByUserId);
+        workflow.Verify(w => w.ApproveQuoteAsync(ticket.Id, customerUserId, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
     public async Task PublicApproveQuote_TicketNotWaitingApproval_ThrowsDomainException()
     {
-        var (ticket, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
         quote.Approve();
-        ticket.ApproveQuote(Status(5, RepairStatusCodes.InRepair), ticket.ReceptionistId);
+        var inRepairContext = context with { StatusCode = RepairStatusCodes.InRepair };
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inRepairContext);
+
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
         var handler = new PublicApproveQuoteCommandHandler(
-            ticketRepo.Object,
-            new Mock<IRepairStatusRepository>().Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
             new Mock<INotificationService>().Object,
@@ -293,16 +318,21 @@ public class PublicQuoteActionsTests
     [Fact]
     public async Task PublicRejectQuote_GuestWithMatchingPhoneAndReason_RejectsQuoteAndKeepsTicketWaitingApproval()
     {
-        var (ticket, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(context);
+
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
         var handler = new PublicRejectQuoteCommandHandler(
-            ticketRepo.Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
             new Mock<ILogger<PublicRejectQuoteCommandHandler>>().Object);
@@ -314,23 +344,27 @@ public class PublicQuoteActionsTests
         Assert.Equal("QuoteRejected", result.Status);
         Assert.Equal("Giá cao quá", result.RejectReason);
         Assert.Equal(QuoteStatus.QuoteRejected, quote.Status);
-        Assert.Equal(RepairStatusCodes.WaitingApproval, ticket.Status.Code);
-        ticketRepo.Verify(r => r.SaveChangesAsync(), Times.Once);
+        quoteRepo.Verify(r => r.SaveChangesAsync(), Times.Once);
     }
 
     [Fact]
     public async Task PublicRejectQuote_GuestWithWrongPhone_ThrowsForbiddenException()
     {
-        var (ticket, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(context);
+
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
         var handler = new PublicRejectQuoteCommandHandler(
-            ticketRepo.Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
             new Mock<ILogger<PublicRejectQuoteCommandHandler>>().Object);
@@ -343,18 +377,23 @@ public class PublicQuoteActionsTests
     [Fact]
     public async Task PublicRejectQuote_TicketNotWaitingApproval_ThrowsDomainException()
     {
-        var (ticket, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
+        var (ticket, context, quotes, quote) = CreateTicketWaitingApproval(customerPhone: "0901234567", customerUserId: null);
         quote.Approve();
-        ticket.ApproveQuote(Status(5, RepairStatusCodes.InRepair), ticket.ReceptionistId);
+        var inRepairContext = context with { StatusCode = RepairStatusCodes.InRepair };
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
-        ticketRepo.Setup(r => r.GetByTicketCodeForQuoteActionAsync(ticket.TicketCode)).ReturnsAsync(ticket);
+        var workflow = new Mock<ITicketWorkflowContract>();
+        workflow.Setup(w => w.GetQuoteWorkflowContextByCodeAsync(ticket.TicketCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(inRepairContext);
+
+        var quoteRepo = new Mock<IQuoteRepository>();
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>())).ReturnsAsync(quotes);
 
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
         var handler = new PublicRejectQuoteCommandHandler(
-            ticketRepo.Object,
+            workflow.Object,
+            quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
             new Mock<ILogger<PublicRejectQuoteCommandHandler>>().Object);

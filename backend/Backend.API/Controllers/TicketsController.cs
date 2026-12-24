@@ -6,12 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using RepairShop.Domain.Modules.Tickets.Enums;
 using RepairShop.Domain.Common;
 using RepairShop.Application.Modules.Tickets.Queries;
-using RepairShop.Application.Modules.Warranty.Commands;
-using RepairShop.Application.Modules.Reviews.Commands;
 using RepairShop.Application.Modules.Inventory.Commands;
-using RepairShop.Application.Modules.Quotes.Commands;
-using RepairShop.Application.Modules.Quotes.Queries;
-using RepairShop.Application.Modules.Warranty.Queries;
 
 namespace RepairShop.API.Controllers;
 
@@ -104,24 +99,6 @@ public class TicketsController : ControllerBase
         return Ok(result);
     }
 
-    [HttpPost("{id:guid}/quotes")]
-    [Authorize(Policy = AuthorizationPolicies.ReceptionistOrAdmin)] // FR-030
-    public async Task<IActionResult> CreateQuote(Guid id, CreateQuoteBody body)
-    {
-        var result = await _mediator.Send(new CreateQuoteCommand(id, body.Description, body.Items));
-        return CreatedAtAction(nameof(GetQuotes), new { id }, result);
-    }
-
-    [HttpGet("{id:guid}/quotes")]
-    [Authorize] 
-    public async Task<IActionResult> GetQuotes(Guid id)
-    {
-        var result = await _mediator.Send(new GetTicketQuotesQuery(id));
-        return Ok(result);
-    }
-
-    public record CreateQuoteBody(string Description, List<QuoteItemInput> Items);
-
     public record RepairNoteBody(string Note);
 
     [HttpPost("{id:guid}/repair-notes")]
@@ -199,24 +176,6 @@ public class TicketsController : ControllerBase
         return Ok(result);
     }
 
-    public record CreateWarrantyBody(Guid WarrantyPackageId);
-
-    [HttpPost("{id:guid}/warranty")]
-    [Authorize(Policy = AuthorizationPolicies.ReceptionistOrAdmin)] // FR-036
-    public async Task<IActionResult> CreateWarranty(Guid id, CreateWarrantyBody body)
-    {
-        var result = await _mediator.Send(new CreateWarrantyCommand(id, body.WarrantyPackageId));
-        return Ok(result);
-    }
-
-    [HttpGet("{id:guid}/warranty")]
-    [Authorize]
-    public async Task<IActionResult> GetWarranty(Guid id)
-    {
-        var result = await _mediator.Send(new GetWarrantyByTicketQuery(id));
-        return Ok(result);
-    }
-
     [HttpGet]
     [Authorize] 
     public async Task<IActionResult> GetTickets(
@@ -225,17 +184,6 @@ public class TicketsController : ControllerBase
     {
         var result = await _mediator.Send(new GetTicketsQuery(status, technicianId, customerId, page, pageSize));
         return Ok(result);
-    }
-
-    public record WarrantyClaimBody(string IssueReported, DateOnly AppointmentDate, Guid TimeSlotId);
-
-    [HttpPost("{id:guid}/warranty-claim")]
-    [Authorize(Roles = "Customer,Receptionist,Admin")]
-    public async Task<IActionResult> CreateWarrantyClaim(Guid id, WarrantyClaimBody body)
-    {
-        var result = await _mediator.Send(new CreateWarrantyClaimCommand(
-            id, body.IssueReported, body.AppointmentDate, body.TimeSlotId));
-        return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
     }
 
     [HttpGet("~/api/customers/{id:guid}/tickets")]

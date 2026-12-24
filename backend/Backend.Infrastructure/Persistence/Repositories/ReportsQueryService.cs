@@ -196,8 +196,20 @@ public class ReportsQueryService : IReportsQueryService
             .AsNoTracking()
             .Where(quote => quoteIds.Contains(quote.Id))
             .Include(quote => quote.Items)
-                .ThenInclude(item => item.Service)
             .ToDictionaryAsync(quote => quote.Id);
+
+        var serviceIds = quotes.Values
+            .SelectMany(q => q.Items)
+            .Where(item => item.ServiceId.HasValue)
+            .Select(item => item.ServiceId!.Value)
+            .Distinct()
+            .ToList();
+        var serviceNames = serviceIds.Count == 0
+            ? new Dictionary<Guid, string>()
+            : await _context.Services
+                .AsNoTracking()
+                .Where(s => serviceIds.Contains(s.Id))
+                .ToDictionaryAsync(s => s.Id, s => s.Name);
 
         var items = invoices.Select(invoice =>
         {
@@ -217,7 +229,11 @@ public class ReportsQueryService : IReportsQueryService
             var serviceRevenue = quotes.TryGetValue(invoice.QuoteId ?? Guid.Empty, out var quote)
                 ? quote.Items
                     .Where(item => item.ServiceId.HasValue)
-                    .GroupBy(item => new { item.ServiceId, Name = item.Service?.Name ?? item.Description })
+                    .GroupBy(item => new
+                    {
+                        item.ServiceId,
+                        Name = serviceNames.GetValueOrDefault(item.ServiceId!.Value) ?? item.Description
+                    })
                     .Select(group => (Name: group.Key.Name, ServiceId: group.Key.ServiceId, Revenue: group.Sum(item => item.Subtotal)))
                     .ToList()
                 : [];

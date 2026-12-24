@@ -5,10 +5,8 @@ using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
-using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Tickets.Enums;
 using RepairShop.Domain.Modules.Tickets.Events;
-using RepairShop.Domain.Modules.Warranty.Enums;
 
 namespace RepairShop.Domain.Modules.Tickets;
 
@@ -39,10 +37,6 @@ public class RepairTicket : BaseEntity
     public RepairStatus Status { get; private set; } = default!;
     public RepairTicket? ParentTicket { get; private set; }
     public ICollection<RepairTicket> WarrantyTickets { get; private set; } = new List<RepairTicket>();
-    public Warranty.Warranty? Warranty { get; private set; }
-
-    private readonly List<Quote> _quotes = new();
-    public IReadOnlyCollection<Quote> Quotes => _quotes.AsReadOnly();
 
     private readonly List<TicketImage> _images = new();
     public IReadOnlyCollection<TicketImage> Images => _images.AsReadOnly();
@@ -199,13 +193,6 @@ public class RepairTicket : BaseEntity
         ChangeStatus(waitingApprovalStatus, changedByUserId, note);
     }
 
-    public void AttachQuote(Quote quote)
-    {
-        if (quote.RepairTicketId != Id)
-            throw new DomainException("Quote không thuộc về ticket này.");
-        _quotes.Add(quote);
-    }
-
     public void ApproveQuote(RepairStatus nextStatus, Guid changedByUserId, string? note = null)
     {
         if (nextStatus.Code is not (RepairStatusCodes.InRepair or RepairStatusCodes.WaitingParts))
@@ -269,22 +256,6 @@ public class RepairTicket : BaseEntity
 
         ChangeStatus(deliveredStatus, changedByUserId, note); // enforce transition READY_FOR_PICKUP -> DELIVERED
         DeliveredAt = DateTime.UtcNow;
-    }
-
-    /// <summary>
-    /// BR-10 (tối đa 1 Warranty) + Business Rule quan trọng của Task 4.14:
-    /// "Warranty không nên tồn tại trước khi Ticket hoàn tất/bàn giao" — enforce cứng bằng điều kiện
-    /// Status.Code == DELIVERED. Đây KHÔNG phải kiểm tra tùy chọn, mà là điều kiện BẮT BUỘC đầu tiên.
-    /// </summary>
-    public Warranty.Warranty CreateWarranty(string warrantyCode, DateOnly startDate, DateOnly endDate, string? terms, Guid? warrantyPackageId = null)
-    {
-        if (Status.Code != RepairStatusCodes.Delivered)
-            throw new DomainException("Chỉ tạo thông tin bảo hành sau khi thiết bị đã được bàn giao (DELIVERED).");
-        if (Warranty is not null)
-            throw new DomainException("Ticket này đã có thông tin bảo hành.");
-
-        Warranty = new Warranty.Warranty(warrantyCode, Id, startDate, endDate, terms, warrantyPackageId);
-        return Warranty;
     }
 
     // ───────────────────────── Inventory ─────────────────────────
@@ -387,28 +358,5 @@ public class RepairTicket : BaseEntity
 
         CompletionNotes = completionNotes;
         MarkUpdated();
-    }
-
-    /// <summary>
-    /// FR-038/BR-12: Khách quay lại trong hạn bảo hành -> tạo ticket sửa chữa MỚI, liên kết
-    /// ParentTicketId về ticket gốc, KHÔNG tính phí (theo mô tả Task 1 Tuần 1) hoặc tính phí
-    /// tùy loại lỗi (quyết định thu phí do Receptionist tự đánh giá lúc tiếp nhận — ngoài phạm vi Domain).
-    /// Được gọi từ Application, không phải static factory vì cần dữ liệu ticket GỐC đã tồn tại
-    /// để lấy CustomerId/DeviceId — do đó "tạo ticket claim" thực chất diễn ra ở Application layer,
-    /// method này CHỈ enforce điều kiện "warranty còn hiệu lực mới cho tạo claim".
-    /// </summary>
-    public void EnsureCanCreateWarrantyClaim()
-    {
-        if (Status.Code != RepairStatusCodes.Delivered)
-            throw new DomainException("Chỉ tạo yêu cầu bảo hành cho ticket đã bàn giao.");
-
-        if (Warranty is null)
-            throw new DomainException("Ticket này không có thông tin bảo hành.");
-
-        if (Warranty.Status == WarrantyStatus.Voided)
-            throw new DomainException("Bảo hành của ticket này đã bị hủy.");
-
-        if (Warranty.IsExpired())
-            throw new DomainException("Bảo hành đã hết hạn, không thể tạo yêu cầu bảo hành.");
     }
 }

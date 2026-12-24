@@ -3,6 +3,8 @@ using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.Contracts.Events;
 
+using RepairShop.Application.Modules.Appointments.Persistence;
+
 namespace RepairShop.Application.Modules.Appointments.EventHandlers;
 
 internal sealed class CustomerCreatedEventHandler(

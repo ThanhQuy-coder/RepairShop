@@ -6,6 +6,7 @@ using RepairShop.API.Middleware;
 using RepairShop.Application;
 using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Infrastructure;
+using RepairShop.Infrastructure.Modules.Appointments;
 using RepairShop.Infrastructure.Modules.Billing;
 using RepairShop.Infrastructure.Modules.Catalog;
 using RepairShop.Infrastructure.Modules.Content;
@@ -16,8 +17,10 @@ using RepairShop.Infrastructure.Modules.Identity;
 using RepairShop.Infrastructure.Modules.Inspections;
 using RepairShop.Infrastructure.Modules.Inventory;
 using RepairShop.Infrastructure.Modules.Notifications;
+using RepairShop.Infrastructure.Modules.Quotes;
 using RepairShop.Infrastructure.Modules.Reviews;
 using RepairShop.Infrastructure.Modules.SLA;
+using RepairShop.Infrastructure.Modules.Warranty;
 using Serilog;
 using RepairShop.Infrastructure.Persistence.Seeders;
 
@@ -48,6 +51,9 @@ try
     builder.Services.AddInspectionsModule();
     builder.Services.AddBillingModule();
     builder.Services.AddReviewsModule();
+    builder.Services.AddQuotesModule();
+    builder.Services.AddAppointmentsModule();
+    builder.Services.AddWarrantyModule();
     builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {

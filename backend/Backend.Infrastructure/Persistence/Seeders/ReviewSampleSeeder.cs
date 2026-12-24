@@ -5,7 +5,7 @@ using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Enums;
@@ -148,7 +148,6 @@ public class ReviewSampleSeeder : IDataSeeder
                     serviceId: svc.Id);
             }
 
-            ticket.AttachQuote(quote);
             ticket.SubmitQuote(waitingApproval, adminUser.Id, "Gửi báo giá cho khách hàng");
             quote.Approve();
             ticket.ApproveQuote(inRepair, adminUser.Id, "Khách hàng đồng ý báo giá");

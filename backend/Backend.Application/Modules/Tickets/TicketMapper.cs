@@ -1,5 +1,5 @@
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
 using RepairShop.Application.Modules.Tickets.Contracts.Ports;
-using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Modules.Tickets;
 
 namespace RepairShop.Application.Modules.Tickets;

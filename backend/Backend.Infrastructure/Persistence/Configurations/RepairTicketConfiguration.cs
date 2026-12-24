@@ -59,18 +59,6 @@ public class RepairTicketConfiguration : IEntityTypeConfiguration<RepairTicket>
         builder.HasIndex(t => t.CustomerId);
         builder.HasIndex(t => t.ParentTicketId);
 
-        // Composition: RepairTicket (1) -> Quote (N)
-        builder.HasMany(t => t.Quotes)
-            .WithOne(q => q.RepairTicket)
-            .HasForeignKey(q => q.RepairTicketId)
-            .OnDelete(DeleteBehavior.Cascade); // Cascade — Quote không có ý nghĩa tồn tại độc lập nếu Ticket bị xoá
-
-        // Composition: RepairTicket (1) -> Warranty (0..1)
-        builder.HasOne(t => t.Warranty)
-            .WithOne(w => w.RepairTicket)
-            .HasForeignKey<RepairShop.Domain.Modules.Warranty.Warranty>(w => w.RepairTicketId)
-            .OnDelete(DeleteBehavior.Cascade);
-
         // Composition: RepairTicket (1) -> RepairTicketStatusHistory (N) — Cascade (history sống chết theo ticket, BR-05)
         builder.HasMany(t => t.StatusHistories)
             .WithOne()

@@ -4,13 +4,13 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Modules.Appointments.Contracts;
 using RepairShop.Application.Modules.Customers.Contracts;
+using RepairShop.Application.Modules.Warranty.Contracts;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Modules.Tickets;
-using RepairShop.Domain.Modules.Warranty;
-using RepairShop.Domain.Modules.Warranty.Enums;
 
 namespace RepairShop.Infrastructure.AI;
 
@@ -73,38 +73,32 @@ public class AIConsultationClient : IAIConsultationService
 
     private readonly HttpClient _httpClient;
     private readonly IServiceCatalogQueryService _serviceCatalog;
-    private readonly ITimeSlotConfigRepository _slotRepository;
-    private readonly IAppointmentRepository _appointmentRepository;
+    private readonly IAppointmentReadContract _appointmentRead;
     private readonly IBusinessClock _clock;
     private readonly IAICircuitBreaker? _circuitBreaker;
     private readonly ILogger<AIConsultationClient> _logger;
-    private readonly IWarrantyPackageRepository? _warrantyPackageRepository;
-    private readonly IWarrantyRepository? _warrantyRepository;
+    private readonly IWarrantyReadContract? _warrantyRead;
     private readonly IRepairTicketRepository? _repairTicketRepository;
     private readonly ICustomerLookupContract? _customerRepository;
 
     public AIConsultationClient(
         HttpClient httpClient,
         IServiceCatalogQueryService serviceCatalog,
-        ITimeSlotConfigRepository slotRepository,
-        IAppointmentRepository appointmentRepository,
+        IAppointmentReadContract appointmentRead,
         IBusinessClock clock,
         ILogger<AIConsultationClient> logger,
         IAICircuitBreaker? circuitBreaker = null,
-        IWarrantyPackageRepository? warrantyPackageRepository = null,
-        IWarrantyRepository? warrantyRepository = null,
+        IWarrantyReadContract? warrantyRead = null,
         IRepairTicketRepository? repairTicketRepository = null,
         ICustomerLookupContract? customerRepository = null)
     {
         _httpClient = httpClient;
         _serviceCatalog = serviceCatalog;
-        _slotRepository = slotRepository;
-        _appointmentRepository = appointmentRepository;
+        _appointmentRead = appointmentRead;
         _clock = clock;
         _logger = logger;
         _circuitBreaker = circuitBreaker;
-        _warrantyPackageRepository = warrantyPackageRepository;
-        _warrantyRepository = warrantyRepository;
+        _warrantyRead = warrantyRead;
         _repairTicketRepository = repairTicketRepository;
         _customerRepository = customerRepository;
     }
@@ -328,7 +322,7 @@ public class AIConsultationClient : IAIConsultationService
         DateOnly today,
         CancellationToken cancellationToken)
     {
-        var configurations = await _slotRepository.ListAsync();
+        var configurations = await _appointmentRead.ListTimeSlotsAsync(cancellationToken);
         var dates = new List<DateOnly>();
 
         if (requestedDate is { } requested)
@@ -343,15 +337,14 @@ public class AIConsultationClient : IAIConsultationService
             }
         }
 
-        // Gom truy vấn đếm lịch hẹn theo lô nếu repository hỗ trợ, fallback về CountBookedAsync cho từng slot.
-        var batchBooked = await _appointmentRepository.CountBookedBatchAsync(dates, cancellationToken);
+        var batchBooked = await _appointmentRead.CountBookedBatchAsync(dates, cancellationToken);
         var allSlots = new List<SlotContext>();
         DateOnly? firstDateWithAvailable = null;
 
         foreach (var date in dates)
         {
             foreach (var config in configurations
-                         .Where(config => config.IsActive && config.AppliesTo(date))
+                         .Where(config => config.IsActive && (config.DayOfWeek is null || config.DayOfWeek == (int)date.DayOfWeek))
                          .OrderBy(config => config.SlotStart))
             {
                 if (allSlots.Count >= MaxSlotsInContext)
@@ -359,15 +352,7 @@ public class AIConsultationClient : IAIConsultationService
                     break;
                 }
 
-                int booked;
-                if (batchBooked.Count > 0)
-                {
-                    booked = batchBooked.GetValueOrDefault((date, config.Id), 0);
-                }
-                else
-                {
-                    booked = await _appointmentRepository.CountBookedAsync(date, config.Id);
-                }
+                var booked = batchBooked.GetValueOrDefault((date, config.Id), 0);
 
                 var available = Math.Max(0, config.MaxCapacity - booked);
                 allSlots.Add(new SlotContext(
@@ -847,12 +832,12 @@ public class AIConsultationClient : IAIConsultationService
 
     private async Task<List<WarrantyPolicyContext>> BuildWarrantyPoliciesAsync(bool allowWarranty)
     {
-        if (!allowWarranty || _warrantyPackageRepository is null)
+        if (!allowWarranty || _warrantyRead is null)
         {
             return [];
         }
 
-        var packages = await _warrantyPackageRepository.SearchAsync(true);
+        var packages = await _warrantyRead.GetActivePackagesAsync();
         return packages
             .Take(50)
             .Select(p => new WarrantyPolicyContext(
@@ -875,24 +860,24 @@ public class AIConsultationClient : IAIConsultationService
         DateOnly today,
         CancellationToken cancellationToken)
     {
-        if (!allowWarranty || _warrantyRepository is null)
+        if (!allowWarranty || _warrantyRead is null)
         {
             return [];
         }
 
         if (!string.IsNullOrWhiteSpace(explicitWarrantyCode))
         {
-            var view = await _warrantyRepository.GetByWarrantyCodeForPublicAsync(
+            var view = await _warrantyRead.GetByWarrantyCodeForPublicAsync(
                 explicitWarrantyCode, cancellationToken);
             if (view is null && explicitWarrantyCode != explicitWarrantyCode.ToUpperInvariant())
             {
-                view = await _warrantyRepository.GetByWarrantyCodeForPublicAsync(
+                view = await _warrantyRead.GetByWarrantyCodeForPublicAsync(
                     explicitWarrantyCode.ToUpperInvariant(), cancellationToken);
             }
 
             return view is null
                 ? []
-                : [MapWarrantyView(view.Warranty, view.TicketCode, view.DeviceLabel, view.PackageName, today)];
+                : [MapWarrantyPublic(view, today)];
         }
 
         // Bảo vệ cô lập GUEST/CUSTOMER: khách vãng lai KHÔNG bao giờ được xem danh sách bảo hành cá nhân.
@@ -902,15 +887,10 @@ public class AIConsultationClient : IAIConsultationService
             return [];
         }
 
-        var warranties = await _warrantyRepository.GetByCustomerIdAsync(customerId.Value);
+        var warranties = await _warrantyRead.GetByCustomerIdAsync(customerId.Value, cancellationToken);
         return warranties
             .Take(MaxLookupItems)
-            .Select(v => MapWarrantyView(
-                v.Warranty,
-                v.TicketCode,
-                v.DeviceLabel,
-                v.Warranty.WarrantyPackage?.Name,
-                today))
+            .Select(v => MapWarrantySummary(v, today))
             .ToList();
     }
 
@@ -951,30 +931,46 @@ public class AIConsultationClient : IAIConsultationService
             .ToList();
     }
 
-    private static WarrantyLookupContext MapWarrantyView(
-        Domain.Modules.Warranty.Warranty warranty,
-        string ticketCode,
-        string deviceLabel,
-        string? packageName,
-        DateOnly today)
+    private static WarrantyLookupContext MapWarrantyPublic(PublicWarrantyInfoDto view, DateOnly today)
     {
-        var isExpired = warranty.IsExpired() || warranty.EndDate < today;
-        var status = warranty.Status == WarrantyStatus.Voided
+        var isExpired = view.IsExpired || view.EndDate < today;
+        var status = string.Equals(view.Status, "Voided", StringComparison.OrdinalIgnoreCase)
             ? "Voided"
             : isExpired
                 ? "Expired"
                 : "Active";
 
         return new WarrantyLookupContext(
-            Truncate(warranty.WarrantyCode, 50) ?? string.Empty,
-            Truncate(ticketCode, 50) ?? string.Empty,
-            Truncate(string.IsNullOrWhiteSpace(deviceLabel) ? "Thiết bị" : deviceLabel.Trim(), 200)!,
-            warranty.StartDate.ToString("yyyy-MM-dd"),
-            warranty.EndDate.ToString("yyyy-MM-dd"),
+            Truncate(view.WarrantyCode, 50) ?? string.Empty,
+            Truncate(view.TicketCode, 50) ?? string.Empty,
+            Truncate(string.IsNullOrWhiteSpace(view.DeviceLabel) ? "Thiết bị" : view.DeviceLabel.Trim(), 200)!,
+            view.StartDate.ToString("yyyy-MM-dd"),
+            view.EndDate.ToString("yyyy-MM-dd"),
             status,
             isExpired,
-            Truncate(packageName?.Trim(), 150),
-            Truncate(warranty.Terms?.Trim(), 500));
+            Truncate(view.PackageName?.Trim(), 150),
+            Truncate(view.Terms?.Trim(), 500));
+    }
+
+    private static WarrantyLookupContext MapWarrantySummary(WarrantySummaryDto view, DateOnly today)
+    {
+        var isExpired = view.IsExpired || view.EndDate < today;
+        var status = string.Equals(view.Status, "Voided", StringComparison.OrdinalIgnoreCase)
+            ? "Voided"
+            : isExpired
+                ? "Expired"
+                : "Active";
+
+        return new WarrantyLookupContext(
+            Truncate(view.WarrantyCode, 50) ?? string.Empty,
+            Truncate(view.TicketCode, 50) ?? string.Empty,
+            Truncate(string.IsNullOrWhiteSpace(view.DeviceLabel) ? "Thiết bị" : view.DeviceLabel.Trim(), 200)!,
+            view.StartDate.ToString("yyyy-MM-dd"),
+            view.EndDate.ToString("yyyy-MM-dd"),
+            status,
+            isExpired,
+            null,
+            null);
     }
 
     private static TrackingLookupContext MapTicketLookup(RepairTicket ticket)

@@ -2,7 +2,6 @@ using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Domain.Modules.Tickets;
 using Microsoft.EntityFrameworkCore;
-using RepairShop.Domain.Modules.Warranty;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Modules.Tickets.Enums;
 
@@ -25,13 +24,11 @@ public class RepairTicketRepository : IRepairTicketRepository
             .Include(t => t.Customer)
             .Include(t => t.Device)
             .Include(t => t.Status)
-            .Include(t => t.Quotes).ThenInclude(q => q.Items)
             .Include(t => t.Technician)
             .Include(t => t.TicketParts).ThenInclude(tp => tp.Part)
             .Include(t => t.StatusHistories).ThenInclude(h => h.Status)
             .Include(t => t.StatusHistories).ThenInclude(h => h.ChangedByUser)
             .Include(t => t.Images)
-            .Include(t => t.Warranty)
             .Include(t => t.WarrantyTickets).ThenInclude(t => t.Status)
             .AsSplitQuery()
             .FirstOrDefaultAsync(t => t.Id == id);
@@ -73,14 +70,10 @@ public class RepairTicketRepository : IRepairTicketRepository
     public void TrackNewTicketPart(TicketPart ticketPart) =>
         _context.Entry(ticketPart).State = EntityState.Added;
 
-    public void TrackNewWarranty(Warranty warranty)
-        => _context.Entry(warranty).State = EntityState.Added;
-
     public Task<RepairTicket?> GetByTicketCodeForTrackingAsync(string ticketCode) =>
         _context.RepairTickets
             .Include(t => t.Device)
             .Include(t => t.Status)
-            .Include(t => t.Quotes).ThenInclude(q => q.Items)
             .Include(t => t.StatusHistories).ThenInclude(h => h.Status)
             .AsSplitQuery()
             .AsNoTracking()
@@ -91,7 +84,6 @@ public class RepairTicketRepository : IRepairTicketRepository
             .Include(t => t.Customer)
             .Include(t => t.Device)
             .Include(t => t.Status)
-            .Include(t => t.Quotes).ThenInclude(q => q.Items)
             .Include(t => t.StatusHistories).ThenInclude(h => h.Status)
             .AsSplitQuery()
             .FirstOrDefaultAsync(t => t.TicketCode == ticketCode);

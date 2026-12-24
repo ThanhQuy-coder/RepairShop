@@ -1,5 +1,5 @@
 using MediatR;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
 using RepairShop.Domain.Modules.Appointments.Enums;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;

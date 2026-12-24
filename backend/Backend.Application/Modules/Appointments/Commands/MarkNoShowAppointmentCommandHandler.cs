@@ -2,13 +2,15 @@ using RepairShop.Application.Modules.Notifications.Contracts;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
 using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.Mappings;
 
+using RepairShop.Application.Modules.Appointments.Persistence;
+
 namespace RepairShop.Application.Modules.Appointments.Commands;
 
-public class MarkNoShowAppointmentCommandHandler : IRequestHandler<MarkNoShowAppointmentCommand, AppointmentResponse>
+internal sealed class MarkNoShowAppointmentCommandHandler : IRequestHandler<MarkNoShowAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _repo;
     private readonly ICustomerLookupContract _customerRepo;

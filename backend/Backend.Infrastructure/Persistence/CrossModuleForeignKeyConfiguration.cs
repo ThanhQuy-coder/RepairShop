@@ -1,12 +1,16 @@
 using Microsoft.EntityFrameworkCore;
+using RepairShop.Domain.Modules.Appointments.Entities;
 using RepairShop.Domain.Modules.Billing.Entities;
+using RepairShop.Domain.Modules.Catalog.Entities;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Inventory.Entities;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Entities;
 using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Warranty.Entities;
 
 namespace RepairShop.Infrastructure.Persistence;
 
@@ -45,7 +49,7 @@ internal static class CrossModuleForeignKeyConfiguration
             .HasForeignKey(t => t.DeviceId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // SLA -> Tickets (giữ nguyên Cascade hiện hữu trên DB, bỏ C# navigation khỏi TicketSLA)
+        // SLA -> Tickets (Cascade)
         modelBuilder.Entity<TicketSLA>()
             .HasOne<RepairTicket>()
             .WithMany()
@@ -76,6 +80,64 @@ internal static class CrossModuleForeignKeyConfiguration
             .HasOne<RepairTicket>()
             .WithOne()
             .HasForeignKey<Review>(r => r.RepairTicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Quotes -> Tickets (Cascade), Identity (Restrict)
+        modelBuilder.Entity<Quote>()
+            .HasOne<RepairTicket>()
+            .WithMany()
+            .HasForeignKey(q => q.RepairTicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Quote>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(q => q.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // QuoteItems -> Inventory (Part, Restrict), Catalog (Service, Restrict)
+        modelBuilder.Entity<QuoteItem>()
+            .HasOne<Part>()
+            .WithMany()
+            .HasForeignKey(i => i.PartId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<QuoteItem>()
+            .HasOne<Service>()
+            .WithMany()
+            .HasForeignKey(i => i.ServiceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Appointments -> Customers (SetNull), Identity (Restrict), Tickets (ParentTicketId Restrict)
+        modelBuilder.Entity<Appointment>()
+            .HasOne<Customer>()
+            .WithMany()
+            .HasForeignKey(a => a.CustomerId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        modelBuilder.Entity<Appointment>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(a => a.ConfirmedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Appointment>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(a => a.HandledByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Appointment>()
+            .HasOne<RepairTicket>()
+            .WithMany()
+            .HasForeignKey(a => a.ParentTicketId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Warranty -> Tickets (1:1 Cascade)
+        modelBuilder.Entity<Warranty>()
+            .HasOne<RepairTicket>()
+            .WithOne()
+            .HasForeignKey<Warranty>(w => w.RepairTicketId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

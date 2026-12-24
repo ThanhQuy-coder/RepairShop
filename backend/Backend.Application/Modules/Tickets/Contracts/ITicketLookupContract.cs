@@ -11,6 +11,15 @@ public sealed record TicketAccessSummaryDto(
     Guid? TechnicianId,
     DeviceType DeviceType);
 
+public sealed record TicketWarrantyDisplayDto(
+    Guid TicketId,
+    string TicketCode,
+    Guid CustomerId,
+    string CustomerName,
+    string CustomerPhone,
+    Guid DeviceId,
+    string DeviceLabel);
+
 public interface ITicketLookupContract
 {
     Task<TicketAccessSummaryDto?> GetAccessSummaryAsync(
@@ -18,4 +27,10 @@ public interface ITicketLookupContract
 
     Task<TicketAccessSummaryDto?> GetAccessSummaryByCodeAsync(
         string ticketCode, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyDictionary<Guid, TicketWarrantyDisplayDto>> GetWarrantyDisplayByTicketIdsAsync(
+        IEnumerable<Guid> ticketIds, CancellationToken cancellationToken = default);
+
+    Task<List<TicketWarrantyDisplayDto>> GetWarrantyDisplayByCustomerIdAsync(
+        Guid customerId, CancellationToken cancellationToken = default);
 }

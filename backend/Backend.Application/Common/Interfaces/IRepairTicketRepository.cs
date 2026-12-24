@@ -1,5 +1,4 @@
 using RepairShop.Domain.Modules.Tickets;
-using RepairShop.Domain.Modules.Warranty;
 
 namespace RepairShop.Application.Common.Interfaces;
 
@@ -15,7 +14,6 @@ public interface IRepairTicketRepository
     void TrackNewImage(TicketImage image);
     void TrackNewStatusHistory(RepairTicketStatusHistory history);
     void TrackNewTicketPart(TicketPart ticketPart);
-    void TrackNewWarranty(Warranty warranty);
     Task<RepairTicket?> GetByTicketCodeForTrackingAsync(string ticketCode);
     Task<RepairTicket?> GetByTicketCodeForQuoteActionAsync(string ticketCode);
 

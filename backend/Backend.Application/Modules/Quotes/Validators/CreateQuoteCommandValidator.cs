@@ -3,7 +3,7 @@ using RepairShop.Application.Modules.Quotes.Commands;
 
 namespace RepairShop.Application.Modules.Quotes.Validators;
 
-public class CreateQuoteCommandValidator : AbstractValidator<CreateQuoteCommand>
+internal sealed class CreateQuoteCommandValidator : AbstractValidator<CreateQuoteCommand>
 {
     public CreateQuoteCommandValidator()
     {

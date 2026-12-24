@@ -9,6 +9,8 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using RepairShop.Application.Modules.Tickets.Commands;
 
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+
 namespace RepairShop.Application.Modules.Tickets.Commands;
 
 public class CreateTicketCommandHandler : IRequestHandler<CreateTicketCommand, TicketResponse>

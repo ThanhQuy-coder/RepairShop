@@ -3,9 +3,11 @@ using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
 
+using RepairShop.Application.Modules.Appointments.Persistence;
+
 namespace RepairShop.Application.Modules.Appointments.Queries;
 
-public sealed class GetAppointmentDetailQueryHandler : IRequestHandler<GetAppointmentDetailQuery, AppointmentDetailResponse>
+internal sealed class GetAppointmentDetailQueryHandler : IRequestHandler<GetAppointmentDetailQuery, AppointmentDetailResponse>
 {
     private readonly IAppointmentRepository _repository;
 

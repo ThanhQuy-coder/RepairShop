@@ -3,15 +3,17 @@ using RepairShop.Application.Modules.Appointments.Commands;
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Contracts.DTOs;
 using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Domain.Modules.Appointments.Entities;
 using RepairShop.Application.Modules.Appointments.Mappings;
+
+using RepairShop.Application.Modules.Appointments.Persistence;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;
 
-public class ConfirmAppointmentCommandHandler : IRequestHandler<ConfirmAppointmentCommand, AppointmentResponse>
+internal sealed class ConfirmAppointmentCommandHandler : IRequestHandler<ConfirmAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _repo;
     private readonly ICustomerLookupContract _customerRepo;

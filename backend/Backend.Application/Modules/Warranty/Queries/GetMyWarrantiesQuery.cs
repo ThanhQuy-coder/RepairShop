@@ -1,6 +1,7 @@
+using MediatR;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.Contracts;
-using MediatR;
+using RepairShop.Application.Modules.Warranty.Contracts;
 
 namespace RepairShop.Application.Modules.Warranty.Queries;
 
@@ -10,30 +11,24 @@ public record MyWarrantyItem(
 
 public record GetMyWarrantiesQuery : IRequest<List<MyWarrantyItem>>;
 
-public class GetMyWarrantiesQueryHandler : IRequestHandler<GetMyWarrantiesQuery, List<MyWarrantyItem>>
+internal sealed class GetMyWarrantiesQueryHandler(
+    ICustomerLookupContract customerLookup,
+    IWarrantyReadContract warrantyRead,
+    ICurrentUserService currentUser)
+    : IRequestHandler<GetMyWarrantiesQuery, List<MyWarrantyItem>>
 {
-    private readonly ICustomerLookupContract _customerRepository;
-    private readonly IWarrantyRepository _warrantyRepository; // mới, xem mục 4
-    private readonly ICurrentUserService _currentUser;
-
-    public GetMyWarrantiesQueryHandler(ICustomerLookupContract customerRepository,
-        IWarrantyRepository warrantyRepository, ICurrentUserService currentUser)
+    public async Task<List<MyWarrantyItem>> Handle(
+        GetMyWarrantiesQuery request, CancellationToken cancellationToken)
     {
-        _customerRepository = customerRepository;
-        _warrantyRepository = warrantyRepository;
-        _currentUser = currentUser;
-    }
+        var customer = await customerLookup.GetByUserIdAsync(currentUser.UserId!.Value, cancellationToken);
+        if (customer is null)
+            return [];
 
-    public async Task<List<MyWarrantyItem>> Handle(GetMyWarrantiesQuery request, CancellationToken cancellationToken)
-    {
-        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-        if (customer is null) return [];
-
-        var warranties = await _warrantyRepository.GetByCustomerIdAsync(customer.Id);
-
-        return warranties.Select(w => new MyWarrantyItem(
-            w.Warranty.WarrantyCode, w.TicketId, w.TicketCode, w.DeviceLabel,
-            w.Warranty.StartDate, w.Warranty.EndDate, w.Warranty.Status.ToString(), w.Warranty.IsExpired()))
+        var warranties = await warrantyRead.GetByCustomerIdAsync(customer.Id, cancellationToken);
+        return warranties
+            .Select(w => new MyWarrantyItem(
+                w.WarrantyCode, w.TicketId, w.TicketCode, w.DeviceLabel,
+                w.StartDate, w.EndDate, w.Status, w.IsExpired))
             .ToList();
     }
 }

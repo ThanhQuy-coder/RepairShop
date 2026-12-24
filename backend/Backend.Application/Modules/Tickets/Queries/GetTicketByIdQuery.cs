@@ -7,6 +7,8 @@ using RepairShop.Application.Modules.Tickets.Contracts.Ports;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Shared.Authorization;
 
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+
 namespace RepairShop.Application.Modules.Tickets.Queries;
 
 public record GetTicketByIdQuery(Guid TicketId) : IRequest<TicketResponse>;

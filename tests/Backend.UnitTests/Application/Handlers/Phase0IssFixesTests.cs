@@ -10,6 +10,7 @@ using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.Commands.GetAIAdvice;
 using RepairShop.Application.Modules.AIAdvisory.Validators;
 using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Appointments.Persistence;
 using RepairShop.Application.Modules.Appointments.Queries;
 using RepairShop.Application.Modules.Billing.Commands;
 using RepairShop.Application.Modules.Billing.Persistence;
@@ -26,16 +27,18 @@ using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
 using RepairShop.Application.Modules.Inventory.Validators;
 using RepairShop.Application.Modules.Quotes.Commands;
+using RepairShop.Application.Modules.Quotes.Persistence;
 using RepairShop.Application.Modules.Quotes.Queries;
 using RepairShop.Application.Modules.Tickets.Commands;
 using RepairShop.Application.Modules.Tickets.Queries;
+using RepairShop.Application.Modules.Warranty.Persistence;
 using RepairShop.Application.Modules.Warranty.Queries;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Quotes.Enums;
 using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Tickets.Enums;
@@ -117,19 +120,19 @@ public class Phase0IssFixesTests
         var techId = Guid.NewGuid();
         var part = new Part("Màn hình OLED", "SCR-001", 500000m, 900000m, "Screen", "Phone", "cái", 2);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
+        var ticketWorkflow = new Mock<ITicketWorkflowContract>();
         var quoteRepo = new Mock<IQuoteRepository>();
-        var statusRepo = new Mock<IRepairStatusRepository>();
         var currentUser = new Mock<ICurrentUserService>();
         var customerRepo = new Mock<ICustomerLookupContract>();
         var serviceCatalog = new Mock<IServiceCatalogContract>();
         var inventoryRead = new Mock<IInventoryReadContract>();
         var notificationService = new Mock<INotificationService>();
+        var uow = new Mock<IUnitOfWork>();
+        uow.Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()))
+            .Returns<Func<Task>, CancellationToken>((op, _) => op());
         var logger = new Mock<ILogger<CreateQuoteCommandHandler>>();
 
         currentUser.Setup(u => u.UserId).Returns(staffId);
-        statusRepo.Setup(s => s.GetByCodeAsync(RepairStatusCodes.WaitingApproval))
-            .ReturnsAsync(Status(4, RepairStatusCodes.WaitingApproval));
         inventoryRead.Setup(p => p.GetPartsByIdsAsync(It.IsAny<IEnumerable<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<Guid, PartSummaryDto>
             {
@@ -137,34 +140,37 @@ public class Phase0IssFixesTests
             });
 
         var handler = new CreateQuoteCommandHandler(
-            ticketRepo.Object,
+            ticketWorkflow.Object,
             quoteRepo.Object,
-            statusRepo.Object,
             currentUser.Object,
             customerRepo.Object,
             serviceCatalog.Object,
             inventoryRead.Object,
             notificationService.Object,
+            uow.Object,
             logger.Object);
 
-        // 1. First quote -> tracks new status history once
+        // 1. First quote -> submits quote workflow transition once
         var firstTicket = CreateDiagnosingTicket(staffId, techId);
-        ticketRepo.Setup(r => r.GetByIdAsync(firstTicket.Id)).ReturnsAsync(firstTicket);
+        ticketWorkflow.Setup(r => r.GetQuoteWorkflowContextAsync(firstTicket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketQuoteWorkflowContextDto(firstTicket.Id, firstTicket.TicketCode, RepairStatusCodes.Diagnosing, firstTicket.CustomerId, null, "0901234567", staffId, techId, "Vỡ màn hình", DeviceType.Phone));
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(firstTicket.Id, It.IsAny<CancellationToken>())).ReturnsAsync([]);
 
         await handler.Handle(
             new CreateQuoteCommand(firstTicket.Id, "Báo giá lần 1", [new QuoteItemInput("Part", 1, part.Id, null)]),
             CancellationToken.None);
 
-        ticketRepo.Verify(r => r.TrackNewStatusHistory(It.IsAny<RepairTicketStatusHistory>()), Times.Once);
+        ticketWorkflow.Verify(r => r.SubmitQuoteAsync(firstTicket.Id, staffId, null, It.IsAny<CancellationToken>()), Times.Once);
 
-        // 2. Requote -> must NOT track existing status history again
-        ticketRepo.Invocations.Clear();
+        // 2. Requote -> must NOT call SubmitQuoteAsync again
+        ticketWorkflow.Invocations.Clear();
         var requoteTicket = CreateDiagnosingTicket(staffId, techId);
         var rejectedQuote = new Quote(requoteTicket.Id, "Báo giá cũ", staffId);
         rejectedQuote.AddItem(QuoteItemType.Part, part.Name, 1, part.UnitPrice, partId: part.Id);
         rejectedQuote.Reject("Giá cao");
-        requoteTicket.AttachQuote(rejectedQuote);
-        ticketRepo.Setup(r => r.GetByIdAsync(requoteTicket.Id)).ReturnsAsync(requoteTicket);
+        ticketWorkflow.Setup(r => r.GetQuoteWorkflowContextAsync(requoteTicket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketQuoteWorkflowContextDto(requoteTicket.Id, requoteTicket.TicketCode, RepairStatusCodes.WaitingApproval, requoteTicket.CustomerId, null, "0901234567", staffId, techId, "Vỡ màn hình", DeviceType.Phone));
+        quoteRepo.Setup(r => r.GetByTicketIdAsync(requoteTicket.Id, It.IsAny<CancellationToken>())).ReturnsAsync([rejectedQuote]);
 
         var requoteRes = await handler.Handle(
             new CreateQuoteCommand(requoteTicket.Id, "Báo giá lần 2", [new QuoteItemInput("Part", 1, part.Id, null)]),
@@ -172,7 +178,7 @@ public class Phase0IssFixesTests
 
         Assert.Equal(2, requoteRes.Version);
         Assert.Equal(QuoteStatus.NeedsRequote, rejectedQuote.Status);
-        ticketRepo.Verify(r => r.TrackNewStatusHistory(It.IsAny<RepairTicketStatusHistory>()), Times.Never);
+        ticketWorkflow.Verify(r => r.SubmitQuoteAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -190,7 +196,6 @@ public class Phase0IssFixesTests
         var quote = new Quote(ticket.Id, "Báo giá", staffId);
         quote.AddItem(QuoteItemType.Service, "Thay pin", 1, 300000m, serviceId: Guid.NewGuid());
         quote.Approve();
-        ticket.AttachQuote(quote);
 
         var ticketLookup = new Mock<ITicketLookupContract>();
         var quoteLookup = new Mock<IQuoteLookupContract>();
@@ -286,7 +291,10 @@ public class Phase0IssFixesTests
         var ticketRepo = new Mock<IRepairTicketRepository>();
         ticketRepo.Setup(r => r.GetByIdAsync(ticket.Id)).ReturnsAsync(ticket);
 
-        var customerRepo = new Mock<ICustomerLookupContract>();
+        var ticketLookup = new Mock<ITicketLookupContract>();
+        ticketLookup.Setup(r => r.GetAccessSummaryAsync(ticket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketAccessSummaryDto(ticket.Id, ticket.TicketCode, RepairStatusCodes.Diagnosing, ticket.CustomerId, null, assignedTechId, DeviceType.Phone));
+
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.Setup(u => u.UserId).Returns(otherTechId);
         currentUser.Setup(u => u.Role).Returns(Roles.Technician);
@@ -295,11 +303,11 @@ public class Phase0IssFixesTests
         var logger = new Mock<ILogger<UploadTicketImageCommandHandler>>();
 
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            new GetTicketQuotesQueryHandler(ticketRepo.Object, customerRepo.Object, currentUser.Object)
+            new GetTicketQuotesQueryHandler(ticketLookup.Object, new Mock<IQuoteRepository>().Object, currentUser.Object)
                 .Handle(new GetTicketQuotesQuery(ticket.Id), CancellationToken.None));
 
         await Assert.ThrowsAsync<ForbiddenException>(() =>
-            new GetWarrantyByTicketQueryHandler(ticketRepo.Object, customerRepo.Object, currentUser.Object)
+            new GetWarrantyByTicketQueryHandler(ticketLookup.Object, new Mock<IWarrantyRepository>().Object, currentUser.Object)
                 .Handle(new GetWarrantyByTicketQuery(ticket.Id), CancellationToken.None));
 
         await Assert.ThrowsAsync<ForbiddenException>(() =>

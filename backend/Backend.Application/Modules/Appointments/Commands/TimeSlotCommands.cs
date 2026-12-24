@@ -1,14 +1,16 @@
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Domain.Modules.Appointments.Entities;
 using MediatR;
+
+using RepairShop.Application.Modules.Appointments.Persistence;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;
 
 public record CreateTimeSlotCommand(int? DayOfWeek, TimeOnly SlotStart, TimeOnly SlotEnd, int MaxCapacity) : IRequest<TimeSlotResponse>;
 
-public class CreateTimeSlotCommandHandler : IRequestHandler<CreateTimeSlotCommand, TimeSlotResponse>
+internal sealed class CreateTimeSlotCommandHandler : IRequestHandler<CreateTimeSlotCommand, TimeSlotResponse>
 {
     private readonly ITimeSlotConfigRepository _repo;
     public CreateTimeSlotCommandHandler(ITimeSlotConfigRepository repo) => _repo = repo;
@@ -24,7 +26,7 @@ public class CreateTimeSlotCommandHandler : IRequestHandler<CreateTimeSlotComman
 
 public record UpdateTimeSlotCommand(Guid Id, int? DayOfWeek, TimeOnly SlotStart, TimeOnly SlotEnd, int MaxCapacity) : IRequest<TimeSlotResponse>;
 
-public class UpdateTimeSlotCommandHandler : IRequestHandler<UpdateTimeSlotCommand, TimeSlotResponse>
+internal sealed class UpdateTimeSlotCommandHandler : IRequestHandler<UpdateTimeSlotCommand, TimeSlotResponse>
 {
     private readonly ITimeSlotConfigRepository _repo;
     public UpdateTimeSlotCommandHandler(ITimeSlotConfigRepository repo) => _repo = repo;
@@ -41,7 +43,7 @@ public class UpdateTimeSlotCommandHandler : IRequestHandler<UpdateTimeSlotComman
 
 public record DeleteTimeSlotCommand(Guid Id) : IRequest<Unit>;
 
-public class DeleteTimeSlotCommandHandler : IRequestHandler<DeleteTimeSlotCommand, Unit>
+internal sealed class DeleteTimeSlotCommandHandler : IRequestHandler<DeleteTimeSlotCommand, Unit>
 {
     private readonly ITimeSlotConfigRepository _repo;
     public DeleteTimeSlotCommandHandler(ITimeSlotConfigRepository repo) => _repo = repo;
@@ -59,7 +61,7 @@ public class DeleteTimeSlotCommandHandler : IRequestHandler<DeleteTimeSlotComman
 
 public record ActivateTimeSlotCommand(Guid Id) : IRequest<Unit>;
 
-public class ActivateTimeSlotCommandHandler : IRequestHandler<ActivateTimeSlotCommand, Unit>
+internal sealed class ActivateTimeSlotCommandHandler : IRequestHandler<ActivateTimeSlotCommand, Unit>
 {
     private readonly ITimeSlotConfigRepository _repo;
     public ActivateTimeSlotCommandHandler(ITimeSlotConfigRepository repo) => _repo = repo;

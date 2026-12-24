@@ -24,7 +24,7 @@ public class WarrantyClaimScenarioTests
         var existing = await db.TimeSlotConfigs.FirstOrDefaultAsync(s => s.IsActive && s.DayOfWeek == null);
         if (existing is not null) return existing.Id;
 
-        var slot = new Domain.Modules.Appointments.TimeSlotConfig(new TimeOnly(9, 0), new TimeOnly(10, 0), 50);
+        var slot = new Domain.Modules.Appointments.Entities.TimeSlotConfig(new TimeOnly(9, 0), new TimeOnly(10, 0), 50);
         db.TimeSlotConfigs.Add(slot);
         await db.SaveChangesAsync();
         return slot.Id;

@@ -2,11 +2,13 @@ using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
 using MediatR;
 
+using RepairShop.Application.Modules.Appointments.Persistence;
+
 namespace RepairShop.Application.Modules.Appointments.Queries;
 
 public record GetAvailableSlotsQuery(DateOnly Date) : IRequest<List<AvailableSlotResponse>>;
 
-public class GetAvailableSlotsQueryHandler : IRequestHandler<GetAvailableSlotsQuery, List<AvailableSlotResponse>>
+internal sealed class GetAvailableSlotsQueryHandler : IRequestHandler<GetAvailableSlotsQuery, List<AvailableSlotResponse>>
 {
     private readonly ITimeSlotConfigRepository _slotRepo;
     private readonly IAppointmentRepository _appointmentRepo;

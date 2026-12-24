@@ -3,7 +3,7 @@ using RepairShop.Application.Modules.Quotes.Commands;
 
 namespace RepairShop.Application.Modules.Quotes.Validators;
 
-public class PublicApproveQuoteCommandValidator : AbstractValidator<PublicApproveQuoteCommand>
+internal sealed class PublicApproveQuoteCommandValidator : AbstractValidator<PublicApproveQuoteCommand>
 {
     public PublicApproveQuoteCommandValidator()
     {
@@ -21,7 +21,7 @@ public class PublicApproveQuoteCommandValidator : AbstractValidator<PublicApprov
     }
 }
 
-public class PublicRejectQuoteCommandValidator : AbstractValidator<PublicRejectQuoteCommand>
+internal sealed class PublicRejectQuoteCommandValidator : AbstractValidator<PublicRejectQuoteCommand>
 {
     public PublicRejectQuoteCommandValidator()
     {

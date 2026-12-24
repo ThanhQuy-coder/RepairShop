@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Events;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Domain.Modules.Appointments;
+using RepairShop.Domain.Modules.Appointments.Entities;
 using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Catalog.Entities;
 using RepairShop.Domain.Modules.Content.Entities;
@@ -15,11 +15,12 @@ using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inspections.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Notifications.Entities;
-using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Quotes.Entities;
 using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Entities;
 using RepairShop.Domain.Modules.Tickets;
-using RepairShop.Domain.Modules.Warranty;
+using RepairShop.Domain.Modules.Warranty.Entities;
+using RepairShop.Infrastructure.Modules.Appointments.Persistence;
 using RepairShop.Infrastructure.Modules.Billing.Persistence;
 using RepairShop.Infrastructure.Modules.Catalog.Persistence;
 using RepairShop.Infrastructure.Modules.Content.Persistence;
@@ -30,12 +31,14 @@ using RepairShop.Infrastructure.Modules.Identity.Persistence;
 using RepairShop.Infrastructure.Modules.Inspections.Persistence;
 using RepairShop.Infrastructure.Modules.Inventory.Persistence;
 using RepairShop.Infrastructure.Modules.Notifications.Persistence;
+using RepairShop.Infrastructure.Modules.Quotes.Persistence;
 using RepairShop.Infrastructure.Modules.Reviews.Persistence;
 using RepairShop.Infrastructure.Modules.SLA.Persistence;
+using RepairShop.Infrastructure.Modules.Warranty.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext
+public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext, IQuotesDbContext, IAppointmentsDbContext, IWarrantyDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
@@ -97,6 +100,19 @@ public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDi
     public Task AcquirePartLockAsync(Guid partId, CancellationToken cancellationToken = default)
     {
         var lockKey = $"inventory_part:{partId:N}";
+        return Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtext({lockKey}))",
+            cancellationToken);
+    }
+
+    public Task AcquireConversionLockAsync(Guid appointmentId, CancellationToken cancellationToken = default) =>
+        Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtext({appointmentId.ToString()}))",
+            cancellationToken);
+
+    public Task AcquireSlotLockAsync(DateOnly date, Guid timeSlotId, CancellationToken cancellationToken = default)
+    {
+        var lockKey = $"{date:yyyyMMdd}:{timeSlotId}";
         return Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtext({lockKey}))",
             cancellationToken);

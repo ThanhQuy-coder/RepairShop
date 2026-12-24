@@ -1,11 +1,11 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Tickets.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Quotes;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.Quotes.Entities;
 
 namespace RepairShop.Application.Modules.Quotes.Commands;
 
@@ -19,16 +19,17 @@ internal static class PublicQuoteActionHelper
     public static string NormalizePhone(string? phone) =>
         new((phone ?? string.Empty).Where(char.IsDigit).ToArray());
 
-    public static void EnsureCanRespond(RepairTicket ticket, ICurrentUserService currentUser, string? phone)
+    public static void EnsureCanRespond(
+        TicketQuoteWorkflowContextDto ticket, ICurrentUserService currentUser, string? phone)
     {
-        if (currentUser.UserId is Guid currentUserId && ticket.Customer.UserId == currentUserId)
+        if (currentUser.UserId is Guid currentUserId && ticket.CustomerUserId == currentUserId)
             return;
 
         if (string.IsNullOrWhiteSpace(phone))
             throw new ForbiddenException("Vui lòng nhập số điện thoại đã đăng ký trên phiếu để xác nhận báo giá.");
 
         var normalizedInput = NormalizePhone(phone);
-        var normalizedCustomerPhone = NormalizePhone(ticket.Customer.Phone);
+        var normalizedCustomerPhone = NormalizePhone(ticket.CustomerPhone);
 
         if (string.IsNullOrEmpty(normalizedInput) ||
             !string.Equals(normalizedInput, normalizedCustomerPhone, StringComparison.Ordinal))
@@ -37,15 +38,16 @@ internal static class PublicQuoteActionHelper
         }
     }
 
-    public static Quote FindLatestActionableQuote(RepairTicket ticket, Guid quoteId)
+    public static Quote FindLatestActionableQuote(
+        TicketQuoteWorkflowContextDto ticket, IReadOnlyCollection<Quote> quotes, Guid quoteId)
     {
-        if (ticket.Status.Code != RepairStatusCodes.WaitingApproval)
+        if (ticket.StatusCode != RepairStatusCodes.WaitingApproval)
             throw new DomainException("Phiếu sửa chữa hiện không ở trạng thái chờ xác nhận báo giá.");
 
-        var quote = ticket.Quotes.FirstOrDefault(q => q.Id == quoteId)
+        var quote = quotes.FirstOrDefault(q => q.Id == quoteId)
             ?? throw new NotFoundException("Báo giá", quoteId);
 
-        var latest = ticket.Quotes
+        var latest = quotes
             .OrderByDescending(q => q.Version)
             .ThenByDescending(q => q.CreatedAt)
             .First();
