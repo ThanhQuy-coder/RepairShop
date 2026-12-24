@@ -42,6 +42,7 @@ public static class SharedInfrastructureRegistration
         services.AddScoped<IReadOnlyDbContext, ReadOnlyDbContext>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<ApplicationDbContextInitialiser>();
+        services.AddScoped<IDataSeeder, ReviewSampleSeeder>();
 
         services.AddHttpContextAccessor();
         services.AddScoped<ICurrentUserService, CurrentUserService>();

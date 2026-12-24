@@ -1,18 +1,20 @@
-using RepairShop.Shared.Authorization;
-using RepairShop.Application.Common.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using RepairShop.Application.Modules.Reports.Persistence;
 using RepairShop.Application.Modules.Reports.Queries;
 using RepairShop.Domain.Common;
-using Microsoft.EntityFrameworkCore;
+using RepairShop.Domain.Modules.Billing.Entities;
+using RepairShop.Domain.Modules.Catalog.Entities;
+using RepairShop.Domain.Modules.Customers.Entities;
+using RepairShop.Domain.Modules.Identity.Entities;
+using RepairShop.Domain.Modules.Quotes.Entities;
+using RepairShop.Domain.Modules.Tickets.Entities;
+using RepairShop.Infrastructure.Persistence;
+using RepairShop.Shared.Authorization;
 
-namespace RepairShop.Infrastructure.Persistence.Repositories;
+namespace RepairShop.Infrastructure.Modules.Reports.Persistence;
 
-public class ReportsQueryService : IReportsQueryService
+internal sealed class ReportsQueryService(IReadOnlyDbContext context) : IReportsQueryService
 {
-    private readonly AppDbContext _context;
-    public ReportsQueryService(AppDbContext context) => _context = context;
-
-    // Nhóm trạng thái cho Repair Summary — khớp đúng gom nhóm đã dùng ở Frontend Dashboard (Task 5.15),
-    // giờ tính THẬT ở tầng SQL thay vì kéo hết dữ liệu về đếm tay như giải pháp tạm trước đây.
     private static readonly string[] PendingCodes =
         [RepairStatusCodes.CheckedIn, RepairStatusCodes.Assigned, RepairStatusCodes.Diagnosing,
          RepairStatusCodes.WaitingApproval, RepairStatusCodes.OnHold];
@@ -22,25 +24,24 @@ public class ReportsQueryService : IReportsQueryService
 
     public async Task<RepairSummary> GetRepairSummaryAsync()
     {
-        var total = await _context.RepairTickets.CountAsync();
-        var pending = await _context.RepairTickets.CountAsync(t => PendingCodes.Contains(t.Status.Code));
-        var inRepair = await _context.RepairTickets.CountAsync(t => InRepairCodes.Contains(t.Status.Code));
-        var completed = await _context.RepairTickets.CountAsync(t => t.Status.Code == RepairStatusCodes.Delivered);
-        var cancelled = await _context.RepairTickets.CountAsync(t => t.Status.Code == RepairStatusCodes.ClosedRejected);
+        var tickets = context.Set<RepairTicket>();
+        var total = await tickets.CountAsync();
+        var pending = await tickets.CountAsync(t => PendingCodes.Contains(t.Status.Code));
+        var inRepair = await tickets.CountAsync(t => InRepairCodes.Contains(t.Status.Code));
+        var completed = await tickets.CountAsync(t => t.Status.Code == RepairStatusCodes.Delivered);
+        var cancelled = await tickets.CountAsync(t => t.Status.Code == RepairStatusCodes.ClosedRejected);
 
         return new RepairSummary(total, pending, inRepair, completed, cancelled);
     }
 
     public async Task<RevenueSummary> GetRevenueSummaryAsync()
     {
-        // Revenue = SUM(Invoice.TotalAmount) WHERE PaidAt IS NOT NULL — đúng lưu ý Task 7.7:
-        // "Không lấy tất cả Invoice làm doanh thu, Invoice chưa thanh toán -> chưa tính revenue."
         var now = DateTime.UtcNow;
         var todayStart = now.Date;
         var weekStart = now.Date.AddDays(-(int)now.DayOfWeek + (now.DayOfWeek == DayOfWeek.Sunday ? -6 : 1));
         var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
 
-        var paidInvoices = _context.Invoices.Where(i => i.PaidAt != null);
+        var paidInvoices = context.Set<Invoice>().Where(i => i.PaidAt != null);
 
         var today = await paidInvoices.Where(i => i.PaidAt >= todayStart).SumAsync(i => (decimal?)i.TotalAmount) ?? 0;
         var thisWeek = await paidInvoices.Where(i => i.PaidAt >= weekStart).SumAsync(i => (decimal?)i.TotalAmount) ?? 0;
@@ -54,21 +55,16 @@ public class ReportsQueryService : IReportsQueryService
 
     public async Task<RevenueReportResponse> GetRevenueReportAsync(DateTime? fromDate, DateTime? toDate, RevenueGroupBy groupBy)
     {
-        var from = ToUtc(fromDate) ?? DateTime.UtcNow.AddDays(-30); // mặc định 30 ngày gần nhất nếu không chỉ định
+        var from = ToUtc(fromDate) ?? DateTime.UtcNow.AddDays(-30);
         var to = ToUtc(toDate) ?? DateTime.UtcNow;
 
-        // Invoice trong khoảng thời gian (lọc theo CreatedAt, không phải PaidAt — để thấy đủ cả
-        // hóa đơn chưa thanh toán phát sinh trong kỳ, phục vụ đúng checklist "Total invoice/Paid/Unpaid")
-        var invoicesInRange = await _context.Invoices
-            .AsNoTracking()
+        var invoicesInRange = await context.Set<Invoice>()
             .Where(i => i.CreatedAt >= from && i.CreatedAt <= to)
             .ToListAsync();
 
         var totalInvoices = invoicesInRange.Count;
         var paidInvoices = invoicesInRange.Where(i => i.PaidAt != null).ToList();
         var unpaidInvoices = totalInvoices - paidInvoices.Count;
-
-        // Revenue = CHỈ tính Invoice đã PaidAt != null (đúng lưu ý Task 7.7: "Invoice chưa thanh toán -> chưa tính revenue")
         var totalRevenue = paidInvoices.Sum(i => i.TotalAmount);
 
         var grouped = groupBy == RevenueGroupBy.Day
@@ -83,7 +79,6 @@ public class ReportsQueryService : IReportsQueryService
         return new RevenueReportResponse(items, totalRevenue, totalInvoices, paidInvoices.Count, unpaidInvoices);
     }
 
-
     public async Task<List<TechnicianSummaryItem>> GetTechnicianPerformanceAsync(
         DateTime? fromDate,
         DateTime? toDate)
@@ -91,15 +86,9 @@ public class ReportsQueryService : IReportsQueryService
         var from = ToUtc(fromDate);
         var to = ToUtc(toDate);
 
-        // 1. Get active technicians
-        var technicians = await _context.Users
-            .AsNoTracking()
+        var technicians = await context.Set<User>()
             .Where(u => u.Role.Name == Roles.Technician && u.IsActive)
-            .Select(u => new
-            {
-                u.Id,
-                u.FullName
-            })
+            .Select(u => new { u.Id, u.FullName })
             .ToListAsync();
 
         if (technicians.Count == 0)
@@ -107,9 +96,7 @@ public class ReportsQueryService : IReportsQueryService
 
         var technicianIds = technicians.Select(t => t.Id).ToList();
 
-        // 2. Aggregate delivered tickets
-        var deliveredQuery = _context.RepairTickets
-            .AsNoTracking()
+        var deliveredQuery = context.Set<RepairTicket>()
             .Where(t =>
                 t.TechnicianId.HasValue &&
                 technicianIds.Contains(t.TechnicianId.Value) &&
@@ -117,12 +104,10 @@ public class ReportsQueryService : IReportsQueryService
                 t.DeliveredAt != null);
 
         if (from.HasValue)
-            deliveredQuery = deliveredQuery
-                .Where(t => t.DeliveredAt >= from.Value);
+            deliveredQuery = deliveredQuery.Where(t => t.DeliveredAt >= from.Value);
 
         if (to.HasValue)
-            deliveredQuery = deliveredQuery
-                .Where(t => t.DeliveredAt <= to.Value);
+            deliveredQuery = deliveredQuery.Where(t => t.DeliveredAt <= to.Value);
 
         var deliveredStats = await deliveredQuery
             .GroupBy(t => t.TechnicianId)
@@ -130,14 +115,11 @@ public class ReportsQueryService : IReportsQueryService
             {
                 TechnicianId = g.Key!.Value,
                 Completed = g.Count(),
-                AverageHours = g.Average(t =>
-                    (t.DeliveredAt!.Value - t.ReceivedAt).TotalHours)
+                AverageHours = g.Average(t => (t.DeliveredAt!.Value - t.ReceivedAt).TotalHours)
             })
             .ToDictionaryAsync(x => x.TechnicianId);
 
-        // 3. Aggregate in-progress tickets
-        var inProgressStats = await _context.RepairTickets
-            .AsNoTracking()
+        var inProgressStats = await context.Set<RepairTicket>()
             .Where(t =>
                 t.TechnicianId.HasValue &&
                 technicianIds.Contains(t.TechnicianId.Value) &&
@@ -150,7 +132,6 @@ public class ReportsQueryService : IReportsQueryService
             })
             .ToDictionaryAsync(x => x.TechnicianId);
 
-        // 4. Combine results
         return technicians
             .Select(tech =>
             {
@@ -161,28 +142,23 @@ public class ReportsQueryService : IReportsQueryService
                     tech.FullName,
                     delivered?.Completed ?? 0,
                     inProgress?.InProgress ?? 0,
-                    delivered?.AverageHours
-                );
+                    delivered?.AverageHours);
             })
             .OrderByDescending(x => x.Completed)
             .ToList();
     }
 
-
-    public async Task<ProfitReportResponse> GetProfitReportAsync(
-        DateTime? fromDate, DateTime? toDate)
+    public async Task<ProfitReportResponse> GetProfitReportAsync(DateTime? fromDate, DateTime? toDate)
     {
         var from = ToUtc(fromDate) ?? DateTime.UtcNow.AddDays(-30);
         var toExclusive = ToUtc(toDate)?.Date.AddDays(1) ?? DateTime.UtcNow;
 
-        var invoices = await _context.Invoices
-            .AsNoTracking()
+        var invoices = await context.Set<Invoice>()
             .Where(invoice => invoice.PaidAt != null &&
                 invoice.PaidAt >= from && invoice.PaidAt < toExclusive)
             .ToListAsync();
         var ticketIds = invoices.Select(invoice => invoice.RepairTicketId).ToList();
-        var tickets = await _context.RepairTickets
-            .AsNoTracking()
+        var tickets = await context.Set<RepairTicket>()
             .Where(ticket => ticketIds.Contains(ticket.Id))
             .Include(ticket => ticket.TicketParts)
             .ToDictionaryAsync(ticket => ticket.Id);
@@ -192,8 +168,7 @@ public class ReportsQueryService : IReportsQueryService
             .Select(invoice => invoice.QuoteId!.Value)
             .Distinct()
             .ToList();
-        var quotes = await _context.Quotes
-            .AsNoTracking()
+        var quotes = await context.Set<Quote>()
             .Where(quote => quoteIds.Contains(quote.Id))
             .Include(quote => quote.Items)
             .ToDictionaryAsync(quote => quote.Id);
@@ -206,8 +181,7 @@ public class ReportsQueryService : IReportsQueryService
             .ToList();
         var serviceNames = serviceIds.Count == 0
             ? new Dictionary<Guid, string>()
-            : await _context.Services
-                .AsNoTracking()
+            : await context.Set<Service>()
                 .Where(s => serviceIds.Contains(s.Id))
                 .ToDictionaryAsync(s => s.Id, s => s.Name);
 
@@ -224,8 +198,6 @@ public class ReportsQueryService : IReportsQueryService
         var serviceRows = new List<(string Name, Guid? ServiceId, Guid TicketId, decimal Revenue)>();
         foreach (var invoice in invoices)
         {
-            var ticket = tickets[invoice.RepairTicketId];
-            var cost = ticket.TicketParts.Sum(part => part.CostSubtotal);
             var serviceRevenue = quotes.TryGetValue(invoice.QuoteId ?? Guid.Empty, out var quote)
                 ? quote.Items
                     .Where(item => item.ServiceId.HasValue)
@@ -246,8 +218,6 @@ public class ReportsQueryService : IReportsQueryService
             if (otherRevenue > 0)
                 serviceRows.Add(("Khác / linh kiện", null, invoice.RepairTicketId, otherRevenue));
 
-            // Legacy invoices may not have a linked quote. Keep them visible instead of
-            // silently dropping paid revenue from the service breakdown.
             if (serviceRevenue.Count == 0 && otherRevenue <= 0)
                 serviceRows.Add(("Chưa phân loại", null, invoice.RepairTicketId, invoice.TotalAmount));
         }
@@ -313,7 +283,7 @@ public class ReportsQueryService : IReportsQueryService
 
     public async Task<List<StatusBreakdownItem>> GetStatusBreakdownAsync()
     {
-        var grouped = await _context.RepairTickets
+        var grouped = await context.Set<RepairTicket>()
             .GroupBy(t => t.Status.Code)
             .Select(g => new { StatusCode = g.Key, Count = g.Count() })
             .ToListAsync();
@@ -324,5 +294,5 @@ public class ReportsQueryService : IReportsQueryService
             .ToList();
     }
 
-    public Task<int> GetTotalCustomersAsync() => _context.Customers.CountAsync();
+    public Task<int> GetTotalCustomersAsync() => context.Set<Customer>().CountAsync();
 }

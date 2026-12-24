@@ -49,6 +49,25 @@ internal sealed class InventoryContractService(
         return new InventoryDashboardStatsDto(total, lowStock, outOfStock);
     }
 
+    public async Task<List<PartWithStockDto>> GetActivePartsWithStockAsync(
+        string? deviceType, int limit, CancellationToken cancellationToken = default)
+    {
+        var parts = await partRepository.GetActiveForAdvisoryAsync(deviceType, limit, cancellationToken);
+        if (parts.Count == 0)
+            return [];
+
+        var inventories = await inventoryRepository.GetByPartIdsAsync(
+            parts.Select(p => p.Id), cancellationToken);
+
+        return parts.Select(p =>
+        {
+            var quantity = inventories.TryGetValue(p.Id, out var inv) ? inv.QuantityOnHand : 0;
+            return new PartWithStockDto(
+                p.Id, p.Name, p.UnitPrice, p.CompatibleDeviceType,
+                InStock: quantity > 0, QuantityOnHand: quantity, Category: p.Category);
+        }).ToList();
+    }
+
     public async Task<ExportedPartSnapshotDto> ExportPartForTicketAsync(
         Guid partId,
         int quantity,

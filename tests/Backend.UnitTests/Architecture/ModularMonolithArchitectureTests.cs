@@ -57,7 +57,9 @@ public sealed class ModularMonolithArchitectureTests
         "Quotes",
         "Appointments",
         "Warranty",
-        "Tickets"
+        "Tickets",
+        "Reports",
+        "AIAdvisory"
     };
 
     /// <summary>
@@ -72,8 +74,7 @@ public sealed class ModularMonolithArchitectureTests
     {
         "RepairShop.Infrastructure.Modules.Reports.Persistence.ReportsQueryService",
         "RepairShop.Infrastructure.Modules.SLA.Persistence.SlaQueryService",
-        "RepairShop.Infrastructure.Modules.Reviews.Persistence.ReviewQueryService",
-        "RepairShop.Infrastructure.Persistence.Repositories.ReportsQueryService"
+        "RepairShop.Infrastructure.Modules.Reviews.Persistence.ReviewQueryService"
     };
 
     /// <summary>
@@ -98,7 +99,7 @@ public sealed class ModularMonolithArchitectureTests
         ["Warranty"] = ["Customers", "Tickets", "Appointments"],
         ["Reviews"] = ["Catalog", "Customers", "Tickets", "Quotes"],
         ["SLA"] = ["Identity", "Customers", "Devices", "Tickets"],
-        ["Reports"] = ["Identity", "Catalog", "Inventory", "Tickets", "Quotes", "Billing"],
+        ["Reports"] = ["Identity", "Catalog", "Customers", "Inventory", "Tickets", "Quotes", "Billing"],
         ["AIAdvisory"] = ["Catalog", "Inventory", "Customers", "Tickets", "Appointments", "Warranty"]
     };
 

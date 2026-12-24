@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace RepairShop.Infrastructure.AI;
+namespace RepairShop.Infrastructure.Modules.AIAdvisory;
 
 internal record AdvisoryHttpRequest(
     [property: JsonPropertyName("requestId")] Guid RequestId,

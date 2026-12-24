@@ -6,6 +6,7 @@ using RepairShop.API.Middleware;
 using RepairShop.Application;
 using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Infrastructure;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using RepairShop.Infrastructure.Modules.Appointments;
 using RepairShop.Infrastructure.Modules.Billing;
 using RepairShop.Infrastructure.Modules.Catalog;
@@ -18,6 +19,7 @@ using RepairShop.Infrastructure.Modules.Inspections;
 using RepairShop.Infrastructure.Modules.Inventory;
 using RepairShop.Infrastructure.Modules.Notifications;
 using RepairShop.Infrastructure.Modules.Quotes;
+using RepairShop.Infrastructure.Modules.Reports;
 using RepairShop.Infrastructure.Modules.Reviews;
 using RepairShop.Infrastructure.Modules.SLA;
 using RepairShop.Infrastructure.Modules.Tickets;
@@ -56,7 +58,8 @@ try
     builder.Services.AddAppointmentsModule();
     builder.Services.AddWarrantyModule();
     builder.Services.AddTicketsModule();
-    builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+    builder.Services.AddReportsModule();
+    builder.Services.AddAiAdvisoryModule(builder.Configuration);
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {
         options.MultipartBodyLengthLimit = 5 * 1024 * 1024; // 5MB

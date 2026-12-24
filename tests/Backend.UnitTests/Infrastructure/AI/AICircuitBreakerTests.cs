@@ -1,4 +1,4 @@
-using RepairShop.Infrastructure.AI;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using Xunit;
 
 namespace RepairShop.UnitTests.Infrastructure.AI;

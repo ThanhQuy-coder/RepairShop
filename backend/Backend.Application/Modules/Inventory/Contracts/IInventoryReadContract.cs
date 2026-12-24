@@ -10,4 +10,6 @@ public interface IInventoryReadContract
     Task<IReadOnlyDictionary<Guid, int>> GetStockQuantitiesByPartIdsAsync(
         IEnumerable<Guid> partIds, CancellationToken cancellationToken = default);
     Task<InventoryDashboardStatsDto> GetDashboardStatsAsync(CancellationToken cancellationToken = default);
+    Task<List<PartWithStockDto>> GetActivePartsWithStockAsync(
+        string? deviceType, int limit, CancellationToken cancellationToken = default);
 }

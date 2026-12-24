@@ -9,10 +9,11 @@ using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Application.Modules.Warranty.Contracts;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Domain.Common;
 
-namespace RepairShop.Infrastructure.AI;
+namespace RepairShop.Infrastructure.Modules.AIAdvisory;
 
 /// <summary>
 /// Task 4.1 — Client gọi MAS (`POST /v1/agents/execute`) thay cho one-shot advisory.
@@ -23,7 +24,7 @@ namespace RepairShop.Infrastructure.AI;
 /// 3. Hậu kiểm: requestId khớp, ID phải thuộc context, giá lấy từ catalog, slot phải còn chỗ, lọc văn bản AI.
 /// 4. Không throw: mọi lỗi AI => `AiAvailable=false` + thông điệp thân thiện (fallback).
 /// </summary>
-public class AIConsultationClient : IAIConsultationService
+internal sealed class AIConsultationClient : IAIConsultationService
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

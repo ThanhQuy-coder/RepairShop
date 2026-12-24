@@ -1,11 +1,11 @@
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace RepairShop.Application.Modules.AIAdvisory.Commands.GetAIAdvice;
 
-public class GetAIAdviceCommandHandler : IRequestHandler<GetAIAdviceCommand, AIAdviceResponse>
+internal sealed class GetAIAdviceCommandHandler : IRequestHandler<GetAIAdviceCommand, AIAdviceResponse>
 {
     private const string DefaultDisclaimer =
         "Đây là gợi ý tham khảo, giá chính thức do nhân viên xác nhận.";

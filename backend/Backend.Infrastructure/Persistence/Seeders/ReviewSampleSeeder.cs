@@ -13,7 +13,7 @@ using RepairShop.Domain.Modules.Tickets.Entities;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
-public class ReviewSampleSeeder : IDataSeeder
+internal sealed class ReviewSampleSeeder : IDataSeeder
 {
     private readonly AppDbContext _context;
 

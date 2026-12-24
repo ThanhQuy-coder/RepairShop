@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.AIAdvisory.Validators;
 
-public class GetAIAdviceCommandValidator : AbstractValidator<GetAIAdviceCommand>
+internal sealed class GetAIAdviceCommandValidator : AbstractValidator<GetAIAdviceCommand>
 {
     public GetAIAdviceCommandValidator()
     {

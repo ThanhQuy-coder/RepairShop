@@ -26,3 +26,12 @@ public sealed record InventoryDashboardStatsDto(
     int TotalParts,
     int LowStockCount,
     int OutOfStockCount);
+
+public sealed record PartWithStockDto(
+    Guid Id,
+    string Name,
+    decimal UnitPrice,
+    string? CompatibleDeviceType,
+    bool InStock,
+    int QuantityOnHand,
+    string? Category);

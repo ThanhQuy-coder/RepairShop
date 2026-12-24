@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,7 +13,7 @@ using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Application.Modules.Warranty.Contracts;
 using RepairShop.Application.Modules.Warranty.Queries;
 using RepairShop.Domain.Common;
-using RepairShop.Infrastructure.AI;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using Xunit;
 
 namespace RepairShop.UnitTests.Infrastructure.AI;

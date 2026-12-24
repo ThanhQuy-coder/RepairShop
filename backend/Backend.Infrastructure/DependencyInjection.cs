@@ -1,72 +1,23 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Infrastructure.AI;
-using RepairShop.Infrastructure.Persistence.Repositories;
-using RepairShop.Infrastructure.Persistence.Seeders;
 
 namespace RepairShop.Infrastructure;
 
 public static class DependencyInjection
 {
     /// <summary>
-    /// Đăng ký các thành phần Infrastructure chưa chuyển sang Add&lt;Module&gt;Module().
-    /// Các thành phần dùng chung đã tách sang SharedInfrastructureRegistration.AddSharedInfrastructure().
+    /// Compatibility wrapper — toàn bộ 18 business modules đã tự đăng ký qua Add&lt;Module&gt;Module() trong Program.cs.
     /// </summary>
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
         bool isDevelopment = false)
     {
-        // Shared infrastructure (giữ tương thích nếu gọi trực tiếp AddInfrastructure)
         if (!services.Any(d => d.ServiceType == typeof(IUnitOfWork)))
         {
             services.AddSharedInfrastructure(configuration, isDevelopment);
         }
-
-        // Identity đã tách sang IdentityModule (MIG-03).
-
-        // Content, Catalog, Diagnostics đã tách sang ContentModule / CatalogModule / DiagnosticsModule (MIG-02).
-        // Customers & Devices đã tách sang CustomersModule / DevicesModule (MIG-05).
-        // Inventory & Notifications đã tách sang InventoryModule / NotificationsModule (MIG-04).
-        // Quotes, Appointments, Warranty đã tách sang module riêng (MIG-08).
-        // SLA đã tách sang SlaModule (MIG-06).
-        // Tickets đã tách sang TicketsModule (MIG-09).
-
-        // Reports (chưa tách sang Add<Module>Module)
-        services.AddScoped<IReportsQueryService, ReportsQueryService>();
-
-        // Đăng ký TƯỜNG MINH từng IDataSeeder thay cho reflection scan để tránh đăng ký trùng
-        // khi từng module tự đăng ký seeder của mình trong Add<Module>Module().
-        services.AddScoped<IDataSeeder, ReviewSampleSeeder>();
-
-        // AIAdvisory
-        services.Configure<AIServiceSettings>(configuration.GetSection(AIServiceSettings.SectionName));
-        services.AddScoped<IServiceCatalogQueryService, ServiceCatalogQueryService>();
-
-        var aiSettings = configuration.GetSection(AIServiceSettings.SectionName).Get<AIServiceSettings>()
-            ?? throw new InvalidOperationException("Cấu hình AIService chưa được thiết lập trong appsettings.");
-        var internalApiKey = configuration["AIService:InternalApiKey"]
-            ?? throw new InvalidOperationException("AIService:InternalApiKey chưa được cấu hình (dùng User Secrets).");
-
-        services.AddHttpClient<IAIService, AIServiceClient>(client =>
-        {
-            client.BaseAddress = new Uri(aiSettings.BaseUrl);
-            client.Timeout = TimeSpan.FromSeconds(aiSettings.TimeoutSeconds);
-            client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
-        });
-
-        services.AddSingleton<IAICircuitBreaker, AICircuitBreaker>();
-
-        services.AddHttpClient<IAIConsultationService, AIConsultationClient>(client =>
-        {
-            client.BaseAddress = new Uri(aiSettings.BaseUrl);
-            var consultTimeout = aiSettings.ConsultTimeoutSeconds > 0
-                ? aiSettings.ConsultTimeoutSeconds
-                : aiSettings.TimeoutSeconds;
-            client.Timeout = TimeSpan.FromSeconds(consultTimeout);
-            client.DefaultRequestHeaders.Add("X-Internal-Api-Key", internalApiKey);
-        });
 
         return services;
     }

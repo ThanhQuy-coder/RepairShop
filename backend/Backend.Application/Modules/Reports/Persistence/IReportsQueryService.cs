@@ -1,8 +1,8 @@
 using RepairShop.Application.Modules.Reports.Queries;
 
-namespace RepairShop.Application.Common.Interfaces;
+namespace RepairShop.Application.Modules.Reports.Persistence;
 
-public interface IReportsQueryService
+internal interface IReportsQueryService
 {
     Task<RepairSummary> GetRepairSummaryAsync();
     Task<RevenueSummary> GetRevenueSummaryAsync();

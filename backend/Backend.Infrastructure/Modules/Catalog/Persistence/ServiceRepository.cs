@@ -15,6 +15,19 @@ internal sealed class ServiceRepository(ICatalogDbContext context) : IServiceRep
         return context.Services.Where(s => idList.Contains(s.Id) && s.DeletedAt == null).ToListAsync();
     }
 
+    public Task<List<Service>> GetActiveForAdvisoryAsync(
+        string deviceType, int limit, CancellationToken cancellationToken = default)
+    {
+        var normalizedType = (deviceType ?? string.Empty).Trim().ToLowerInvariant();
+        return context.Services
+            .AsNoTracking()
+            .Where(s => s.DeletedAt == null && s.IsActive &&
+                        (s.DeviceType == null || s.DeviceType.ToLower() == normalizedType))
+            .OrderBy(s => s.Name)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<(List<Service> Items, int Total)> SearchAsync(
         bool? isActive,
         int page,

@@ -10,6 +10,8 @@ internal interface IPartRepository
     Task<List<Part>> GetByIdsAsync(IEnumerable<Guid> ids);
     Task<(List<Part> Items, int Total)> SearchAsync(string? search, string? category, int page, int pageSize);
     Task<List<Part>> ListAsync(string? search);
+    Task<List<Part>> GetActiveForAdvisoryAsync(
+        string? deviceType, int limit, CancellationToken cancellationToken = default);
     Task AddAsync(Part part);
     void Update(Part part);
     Task SaveChangesAsync();

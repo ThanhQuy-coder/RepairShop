@@ -45,6 +45,22 @@ internal sealed class PartRepository(IInventoryDbContext context) : IPartReposit
         return await query.OrderBy(p => p.Name).Take(50).ToListAsync();
     }
 
+    public Task<List<Part>> GetActiveForAdvisoryAsync(
+        string? deviceType, int limit, CancellationToken cancellationToken = default)
+    {
+        var query = context.Parts.WhereNotDeleted().AsNoTracking().Where(p => p.IsActive);
+
+        if (!string.IsNullOrWhiteSpace(deviceType))
+        {
+            var normalized = deviceType.Trim().ToLowerInvariant();
+            query = query.Where(p =>
+                p.CompatibleDeviceType == null ||
+                p.CompatibleDeviceType.ToLower() == normalized);
+        }
+
+        return query.OrderBy(p => p.Name).Take(limit).ToListAsync(cancellationToken);
+    }
+
     public async Task AddAsync(Part part) => await context.Parts.AddAsync(part);
 
     public void Update(Part part) => context.Parts.Update(part);

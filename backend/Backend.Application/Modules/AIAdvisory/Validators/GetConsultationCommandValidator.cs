@@ -3,7 +3,7 @@ using RepairShop.Application.Modules.AIAdvisory.Commands.GetConsultation;
 
 namespace RepairShop.Application.Modules.AIAdvisory.Validators;
 
-public class GetConsultationCommandValidator : AbstractValidator<GetConsultationCommand>
+internal sealed class GetConsultationCommandValidator : AbstractValidator<GetConsultationCommand>
 {
     private static readonly string[] ValidDeviceTypes = ["Phone", "Laptop", "Electronics", "Tablet", "Smartwatch"];
 

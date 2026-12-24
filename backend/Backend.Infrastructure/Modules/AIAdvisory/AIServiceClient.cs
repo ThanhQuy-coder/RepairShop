@@ -1,13 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Application.Modules.Inventory.Contracts;
 using Microsoft.Extensions.Logging;
 
-namespace RepairShop.Infrastructure.AI;
+namespace RepairShop.Infrastructure.Modules.AIAdvisory;
 
-public class AIServiceClient : IAIService
+internal sealed class AIServiceClient : IAIService
 {
     private readonly HttpClient _httpClient;
     private readonly IServiceCatalogQueryService _serviceCatalog;

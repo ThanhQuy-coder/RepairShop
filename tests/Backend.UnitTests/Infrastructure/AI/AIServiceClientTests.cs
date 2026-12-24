@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -9,7 +10,7 @@ using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Domain.Modules.Inventory.Entities;
-using RepairShop.Infrastructure.AI;
+using RepairShop.Infrastructure.Modules.AIAdvisory;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;

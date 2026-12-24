@@ -1,8 +1,9 @@
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.AIAdvisory.Services;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using Microsoft.Extensions.Logging;
 
-namespace RepairShop.Infrastructure.AI;
+namespace RepairShop.Infrastructure.Modules.AIAdvisory;
 
 /// <summary>
 /// Task 6.17: kiểm tra priceRange AI trả về so với basePrice/unitPrice THẬT của các

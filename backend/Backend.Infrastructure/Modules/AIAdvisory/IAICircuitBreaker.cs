@@ -1,4 +1,4 @@
-namespace RepairShop.Infrastructure.AI;
+namespace RepairShop.Infrastructure.Modules.AIAdvisory;
 
 public interface IAICircuitBreaker
 {

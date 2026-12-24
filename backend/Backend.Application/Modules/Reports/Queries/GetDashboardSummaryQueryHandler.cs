@@ -1,34 +1,28 @@
-using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Inventory.Queries;
 using MediatR;
+using RepairShop.Application.Modules.Inventory.Contracts;
+using RepairShop.Application.Modules.Reports.Persistence;
 
 namespace RepairShop.Application.Modules.Reports.Queries;
 
-public class GetDashboardSummaryQueryHandler : IRequestHandler<GetDashboardSummaryQuery, DashboardSummaryResponse>
+internal sealed class GetDashboardSummaryQueryHandler(
+    IReportsQueryService reportsQueryService,
+    IInventoryReadContract inventoryRead)
+    : IRequestHandler<GetDashboardSummaryQuery, DashboardSummaryResponse>
 {
-    private readonly IReportsQueryService _reportsQueryService;
-    private readonly IMediator _mediator;
-
-    public GetDashboardSummaryQueryHandler(IReportsQueryService reportsQueryService, IMediator mediator)
-    {
-        _reportsQueryService = reportsQueryService;
-        _mediator = mediator;
-    }
-
     public async Task<DashboardSummaryResponse> Handle(GetDashboardSummaryQuery request, CancellationToken cancellationToken)
     {
-        var repair = await _reportsQueryService.GetRepairSummaryAsync();
-        var revenue = await _reportsQueryService.GetRevenueSummaryAsync();
-        var technicians = await _reportsQueryService.GetTechnicianSummaryAsync();
-        var statusBreakdown = await _reportsQueryService.GetStatusBreakdownAsync();
-        var totalCustomers = await _reportsQueryService.GetTotalCustomersAsync();
+        var repair = await reportsQueryService.GetRepairSummaryAsync();
+        var revenue = await reportsQueryService.GetRevenueSummaryAsync();
+        var technicians = await reportsQueryService.GetTechnicianSummaryAsync();
+        var statusBreakdown = await reportsQueryService.GetStatusBreakdownAsync();
+        var totalCustomers = await reportsQueryService.GetTotalCustomersAsync();
 
-        var inventoryDashboard = await _mediator.Send(new GetInventoryDashboardQuery(), cancellationToken);
+        var inventoryStats = await inventoryRead.GetDashboardStatsAsync(cancellationToken);
         var inventory = new InventorySummary(
-            inventoryDashboard.TotalParts, inventoryDashboard.LowStockCount, 
-            inventoryDashboard.OutOfStockCount);
+            inventoryStats.TotalParts, inventoryStats.LowStockCount,
+            inventoryStats.OutOfStockCount);
 
-        return new DashboardSummaryResponse(repair, revenue, technicians, 
+        return new DashboardSummaryResponse(repair, revenue, technicians,
             inventory, statusBreakdown, totalCustomers);
     }
 }
