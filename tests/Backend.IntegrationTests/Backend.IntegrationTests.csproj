@@ -30,4 +30,8 @@
     <ProjectReference Include="..\..\backend\Backend.Domain\Backend.Domain.csproj" />
   </ItemGroup>
 
+  <Target Name="PreferDotnetTestHost" AfterTargets="Build">
+    <Delete Files="$(OutDir)testhost.exe" Condition="Exists('$(OutDir)testhost.exe')" />
+  </Target>
+
 </Project>
