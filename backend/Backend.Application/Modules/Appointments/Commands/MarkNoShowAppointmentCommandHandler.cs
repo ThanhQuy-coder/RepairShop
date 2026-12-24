@@ -3,6 +3,7 @@ using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.Mappings;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;
@@ -10,13 +11,13 @@ namespace RepairShop.Application.Modules.Appointments.Commands;
 public class MarkNoShowAppointmentCommandHandler : IRequestHandler<MarkNoShowAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _repo;
-    private readonly ICustomerRepository _customerRepo;
+    private readonly ICustomerLookupContract _customerRepo;
     private readonly INotificationService _notificationService;
     private readonly ICurrentUserService _currentUser;
 
     public MarkNoShowAppointmentCommandHandler(
         IAppointmentRepository repo,
-        ICustomerRepository customerRepo,
+        ICustomerLookupContract customerRepo,
         INotificationService notificationService,
         ICurrentUserService currentUser)
     {

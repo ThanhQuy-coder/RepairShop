@@ -15,6 +15,8 @@ using RepairShop.Application.Modules.Billing.Commands;
 using RepairShop.Application.Modules.Billing.Validators;
 using RepairShop.Application.Modules.Catalog.Contracts;
 using RepairShop.Application.Modules.Customers.Commands;
+using RepairShop.Application.Modules.Customers.Contracts;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Customers.Validators;
 using RepairShop.Application.Modules.Inventory.Commands;
 using RepairShop.Application.Modules.Inventory.Contracts;
@@ -28,7 +30,7 @@ using RepairShop.Application.Modules.Warranty.Queries;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;
@@ -116,7 +118,7 @@ public class Phase0IssFixesTests
         var quoteRepo = new Mock<IQuoteRepository>();
         var statusRepo = new Mock<IRepairStatusRepository>();
         var currentUser = new Mock<ICurrentUserService>();
-        var customerRepo = new Mock<ICustomerRepository>();
+        var customerRepo = new Mock<ICustomerLookupContract>();
         var serviceCatalog = new Mock<IServiceCatalogContract>();
         var inventoryRead = new Mock<IInventoryReadContract>();
         var notificationService = new Mock<INotificationService>();
@@ -273,7 +275,7 @@ public class Phase0IssFixesTests
         var ticketRepo = new Mock<IRepairTicketRepository>();
         ticketRepo.Setup(r => r.GetByIdAsync(ticket.Id)).ReturnsAsync(ticket);
 
-        var customerRepo = new Mock<ICustomerRepository>();
+        var customerRepo = new Mock<ICustomerLookupContract>();
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.Setup(u => u.UserId).Returns(otherTechId);
         currentUser.Setup(u => u.Role).Returns(Roles.Technician);

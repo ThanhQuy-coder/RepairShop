@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Domain.Common;
@@ -18,7 +19,7 @@ public static class TicketNotificationHelper
     };
 
     public static async Task NotifyCustomerIfLinkedAsync(
-        ICustomerRepository customerRepo, INotificationService notificationService,
+        ICustomerLookupContract customerRepo, INotificationService notificationService,
         Guid customerId, string type, string title, string message, Guid ticketId)
     {
         var customer = await customerRepo.GetByIdAsync(customerId);

@@ -1,11 +1,11 @@
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Customers.DTOs;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Customers.Queries;
 
-public class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery, CustomerResponse>
+internal sealed class GetCustomerByIdQueryHandler : IRequestHandler<GetCustomerByIdQuery, CustomerResponse>
 {
     private readonly ICustomerRepository _customerRepository;
 

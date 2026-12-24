@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Notifications.Contracts;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -15,14 +16,14 @@ public class DeliverTicketCommandHandler : IRequestHandler<DeliverTicketCommand,
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ICurrentUserService _currentUser;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly INotificationService _notificationService;
     private readonly ILogger<DeliverTicketCommandHandler> _logger;
 
     public DeliverTicketCommandHandler(IRepairTicketRepository ticketRepository,
         IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser,
-        ICustomerRepository customerRepository,
+        ICustomerLookupContract customerRepository,
         INotificationService notificationService,
         ILogger<DeliverTicketCommandHandler> logger,
         IUnitOfWork unitOfWork)

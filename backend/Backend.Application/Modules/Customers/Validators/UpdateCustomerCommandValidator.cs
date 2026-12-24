@@ -3,7 +3,7 @@ using RepairShop.Application.Modules.Customers.Commands;
 
 namespace RepairShop.Application.Modules.Customers.Validators;
 
-public class UpdateCustomerCommandValidator : AbstractValidator<UpdateCustomerCommand>
+internal sealed class UpdateCustomerCommandValidator : AbstractValidator<UpdateCustomerCommand>
 {
     public UpdateCustomerCommandValidator()
     {

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Quotes;
 using RepairShop.Application.Modules.Quotes.DTOs;
 
@@ -11,14 +12,14 @@ namespace RepairShop.Application.Modules.Quotes.Commands;
 public class RejectQuoteCommandHandler : IRequestHandler<RejectQuoteCommand, QuoteResponse>
 {
     private readonly IQuoteRepository _quoteRepository;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly IRepairTicketRepository _ticketRepository;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ICurrentUserService _currentUser;
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<RejectQuoteCommandHandler> _logger;
 
-    public RejectQuoteCommandHandler(IQuoteRepository quoteRepository, ICustomerRepository customerRepository,
+    public RejectQuoteCommandHandler(IQuoteRepository quoteRepository, ICustomerLookupContract customerRepository,
         IRepairTicketRepository ticketRepository, IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser, ILogger<RejectQuoteCommandHandler> logger, IUnitOfWork unitOfWork)
     {
@@ -36,8 +37,8 @@ public class RejectQuoteCommandHandler : IRequestHandler<RejectQuoteCommand, Quo
         var quote = await _quoteRepository.GetByIdAsync(request.QuoteId)
             ?? throw new NotFoundException("Báo giá", request.QuoteId);
 
-        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-        QuoteAccessGuard.EnsureCustomerOwnsQuote(quote, customer);
+        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value, cancellationToken);
+        QuoteAccessGuard.EnsureCustomerOwnsQuote(quote, customer?.Id);
 
         var userId = _currentUser.UserId!.Value;
         var ticket = quote.RepairTicket;

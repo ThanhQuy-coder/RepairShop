@@ -1,11 +1,11 @@
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Devices.Persistence;
 using RepairShop.Application.Modules.Devices.DTOs;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Devices.Queries;
 
-public class GetDeviceByIdQueryHandler : IRequestHandler<GetDeviceByIdQuery, DeviceResponse>
+internal sealed class GetDeviceByIdQueryHandler : IRequestHandler<GetDeviceByIdQuery, DeviceResponse>
 {
     private readonly IDeviceRepository _deviceRepository;
 

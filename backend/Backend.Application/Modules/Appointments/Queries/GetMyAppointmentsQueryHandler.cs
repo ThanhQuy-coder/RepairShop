@@ -2,6 +2,7 @@ using MediatR;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.Commands;
 using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.Mappings;
 using RepairShop.Domain.Modules.Appointments;
 
@@ -11,10 +12,10 @@ public class GetMyAppointmentsQueryHandler : IRequestHandler<GetMyAppointmentsQu
     List<AppointmentResponse>>
 {
     private readonly IAppointmentRepository _appointments;
-    private readonly ICustomerRepository _customers;
+    private readonly ICustomerLookupContract _customers;
     private readonly ICurrentUserService _currentUser;
 
-    public GetMyAppointmentsQueryHandler(IAppointmentRepository appointments, ICustomerRepository customers,
+    public GetMyAppointmentsQueryHandler(IAppointmentRepository appointments, ICustomerLookupContract customers,
         ICurrentUserService currentUser)
     {
         _appointments = appointments;

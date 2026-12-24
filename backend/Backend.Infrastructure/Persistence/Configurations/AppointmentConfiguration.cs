@@ -1,5 +1,5 @@
 using RepairShop.Domain.Modules.Appointments;
-using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Tickets;
 using Microsoft.EntityFrameworkCore;

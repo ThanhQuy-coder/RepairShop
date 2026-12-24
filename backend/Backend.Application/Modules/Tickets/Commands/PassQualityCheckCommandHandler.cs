@@ -1,3 +1,4 @@
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Notifications.Contracts;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -17,7 +18,7 @@ public class PassQualityCheckCommandHandler : IRequestHandler<PassQualityCheckCo
     private readonly IRepairTicketRepository _ticketRepository;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ICurrentUserService _currentUser;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly INotificationService _notificationService;
     private readonly ILogger<PassQualityCheckCommandHandler> _logger;
     private readonly IInspectionRepository _inspectionRepository;
@@ -25,7 +26,7 @@ public class PassQualityCheckCommandHandler : IRequestHandler<PassQualityCheckCo
     public PassQualityCheckCommandHandler(IRepairTicketRepository ticketRepository,
         IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser,
-        ICustomerRepository customerRepository,
+        ICustomerLookupContract customerRepository,
         INotificationService notificationService,
         ILogger<PassQualityCheckCommandHandler> logger,
         IInspectionRepository inspectionRepository)

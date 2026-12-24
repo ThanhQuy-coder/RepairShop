@@ -47,7 +47,9 @@ public sealed class ModularMonolithArchitectureTests
         "Diagnostics",
         "Identity",
         "Notifications",
-        "Inventory"
+        "Inventory",
+        "Customers",
+        "Devices"
     };
 
     /// <summary>

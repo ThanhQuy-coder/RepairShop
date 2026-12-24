@@ -1,5 +1,5 @@
 using MediatR;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Identity.Contracts.Events;
 using RepairShop.Domain.Common.Exceptions;
 

@@ -1,12 +1,12 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Customers.DTOs;
 using RepairShop.Domain.Common.Exceptions;
 
 namespace RepairShop.Application.Modules.Customers.Commands;
 
-public class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerCommand, CustomerResponse>
+internal sealed class UpdateCustomerCommandHandler : IRequestHandler<UpdateCustomerCommand, CustomerResponse>
 {
     private readonly ICustomerRepository _customerRepository;
 

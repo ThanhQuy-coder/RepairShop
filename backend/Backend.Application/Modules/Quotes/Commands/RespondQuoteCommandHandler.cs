@@ -1,6 +1,7 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Domain.Common;
 
@@ -9,12 +10,12 @@ namespace RepairShop.Application.Modules.Quotes.Commands;
 public class RespondQuoteCommandHandler : IRequestHandler<RespondQuoteCommand, QuoteResponse>
 {
     private readonly IQuoteRepository _quoteRepository;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly IRepairTicketRepository _ticketRepository;
     private readonly ICurrentUserService _currentUser;
 
-    public RespondQuoteCommandHandler(IQuoteRepository quoteRepository, ICustomerRepository customerRepository,
+    public RespondQuoteCommandHandler(IQuoteRepository quoteRepository, ICustomerLookupContract customerRepository,
         IRepairStatusRepository statusRepository, IRepairTicketRepository ticketRepository,
         ICurrentUserService currentUser)
     {
@@ -31,8 +32,8 @@ public class RespondQuoteCommandHandler : IRequestHandler<RespondQuoteCommand, Q
             ?? throw new NotFoundException("Báo giá", request.QuoteId);
 
         // Ownership: Customer chỉ phản hồi được quote của chính mình (khác Role Authorization ở Controller)
-        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-        RepairShop.Application.Common.Authorization.QuoteAccessGuard.EnsureCustomerOwnsQuote(quote, customer);
+        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value, cancellationToken);
+        RepairShop.Application.Common.Authorization.QuoteAccessGuard.EnsureCustomerOwnsQuote(quote, customer?.Id);
 
         var ticket = quote.RepairTicket;
         var userId = _currentUser.UserId!.Value;

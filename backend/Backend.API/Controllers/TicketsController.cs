@@ -277,4 +277,20 @@ public class TicketsController : ControllerBase
         var result = await _mediator.Send(new CreateReviewCommand(id, body.Rating, body.Comment));
         return CreatedAtAction(nameof(GetById), new { id }, result);
     }
+
+    [HttpGet("~/api/customers/{id:guid}/tickets")]
+    [Authorize]
+    public async Task<IActionResult> GetCustomerTickets(Guid id)
+    {
+        var result = await _mediator.Send(new GetCustomerTicketsQuery(id));
+        return Ok(result);
+    }
+
+    [HttpGet("~/api/devices/{id:guid}/repair-history")]
+    [Authorize]
+    public async Task<IActionResult> GetDeviceRepairHistory(Guid id)
+    {
+        var result = await _mediator.Send(new GetDeviceRepairHistoryQuery(id));
+        return Ok(new { items = result });
+    }
 }

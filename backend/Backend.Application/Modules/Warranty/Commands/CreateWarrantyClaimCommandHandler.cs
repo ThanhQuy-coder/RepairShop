@@ -5,6 +5,7 @@ using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.Commands;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.DTOs;
 using RepairShop.Domain.Modules.Appointments.Enums;
 using RepairShop.Domain.Common;
@@ -14,7 +15,7 @@ namespace RepairShop.Application.Modules.Warranty.Commands;
 
 public class CreateWarrantyClaimCommandHandler(
     IRepairTicketRepository ticketRepository,
-    ICustomerRepository customerRepository,
+    ICustomerLookupContract customerRepository,
     IAppointmentRepository appointmentRepository,
     ICurrentUserService currentUser,
     IMediator mediator,
@@ -29,8 +30,8 @@ public class CreateWarrantyClaimCommandHandler(
 
         if (currentUser.Role == Roles.Customer)
         {
-            var customer = await customerRepository.GetByUserIdAsync(currentUser.UserId!.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(parentTicket, customer);
+            var customer = await customerRepository.GetByUserIdAsync(currentUser.UserId!.Value, cancellationToken);
+            TicketAccessGuard.EnsureCustomerOwnsTicket(parentTicket, customer?.Id);
         }
 
         parentTicket.EnsureCanCreateWarrantyClaim();

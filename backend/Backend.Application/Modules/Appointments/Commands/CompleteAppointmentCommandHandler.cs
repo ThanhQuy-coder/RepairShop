@@ -3,6 +3,7 @@ using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.Mappings;
 using RepairShop.Domain.Modules.Appointments;
 
@@ -12,11 +13,11 @@ public class CompleteAppointmentCommandHandler
     : IRequestHandler<CompleteAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _appointmentRepository;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly INotificationService _notificationService;
 
     public CompleteAppointmentCommandHandler(IAppointmentRepository appointmentRepository,
-        ICustomerRepository customerRepository,
+        ICustomerLookupContract customerRepository,
         INotificationService notificationService)
     {
         _appointmentRepository = appointmentRepository;

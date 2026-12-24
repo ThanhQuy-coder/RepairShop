@@ -1,32 +1,33 @@
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Devices.DTOs;
+using RepairShop.Application.Modules.Devices.Persistence;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using MediatR;
-using RepairShop.Domain.Modules.Devices;
+using RepairShop.Domain.Modules.Devices.Entities;
 
 namespace RepairShop.Application.Modules.Devices.Commands;
 
-public class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, DeviceResponse>
+internal sealed class CreateDeviceCommandHandler : IRequestHandler<CreateDeviceCommand, DeviceResponse>
 {
     private readonly IDeviceRepository _deviceRepository;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerLookup;
     private readonly IDeviceModelRepository? _deviceModelRepository;
 
     public CreateDeviceCommandHandler(
         IDeviceRepository deviceRepository,
-        ICustomerRepository customerRepository,
+        ICustomerLookupContract customerLookup,
         IDeviceModelRepository? deviceModelRepository = null)
     {
         _deviceRepository = deviceRepository;
-        _customerRepository = customerRepository;
+        _customerLookup = customerLookup;
         _deviceModelRepository = deviceModelRepository;
     }
 
     public async Task<DeviceResponse> Handle(CreateDeviceCommand request, CancellationToken cancellationToken)
     {
-        _ = await _customerRepository.GetByIdAsync(request.CustomerId)
+        _ = await _customerLookup.GetByIdAsync(request.CustomerId, cancellationToken)
             ?? throw new NotFoundException("Khách hàng", request.CustomerId);
 
         if (!Enum.TryParse<DeviceType>(request.DeviceType, true, out var deviceType))

@@ -6,7 +6,7 @@ using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Customers.Entities;
 
 namespace RepairShop.IntegrationTests.TestDoubles;
 

@@ -4,6 +4,7 @@ using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Appointments.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Appointments.Mappings;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Appointments;
@@ -14,10 +15,10 @@ namespace RepairShop.Application.Modules.Appointments.Commands;
 public class CancelAppointmentCommandHandler : IRequestHandler<CancelAppointmentCommand, AppointmentResponse>
 {
     private readonly IAppointmentRepository _appointments;
-    private readonly ICustomerRepository _customers;
+    private readonly ICustomerLookupContract _customers;
     private readonly ICurrentUserService _currentUser;
 
-    public CancelAppointmentCommandHandler(IAppointmentRepository appointments, ICustomerRepository customers,
+    public CancelAppointmentCommandHandler(IAppointmentRepository appointments, ICustomerLookupContract customers,
         ICurrentUserService currentUser)
     {
         _appointments = appointments;

@@ -1,10 +1,10 @@
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Customers.DTOs;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Customers.Queries;
 
-public class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, CustomerListResponse>
+internal sealed class GetCustomersQueryHandler : IRequestHandler<GetCustomersQuery, CustomerListResponse>
 {
     private readonly ICustomerRepository _customerRepository;
 

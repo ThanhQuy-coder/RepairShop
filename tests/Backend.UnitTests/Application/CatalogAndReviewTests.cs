@@ -10,11 +10,12 @@ using RepairShop.Application.Modules.Catalog.Persistence;
 using RepairShop.Application.Modules.Catalog.Queries;
 using RepairShop.Application.Modules.Catalog.Validators;
 using RepairShop.Application.Modules.Devices;
+using RepairShop.Application.Modules.Devices.Persistence;
 using RepairShop.Application.Modules.Reviews.Queries;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Catalog.Entities;
-using RepairShop.Domain.Modules.Devices;
+using RepairShop.Domain.Modules.Devices.Entities;
 
 namespace Backend.UnitTests.Application;
 

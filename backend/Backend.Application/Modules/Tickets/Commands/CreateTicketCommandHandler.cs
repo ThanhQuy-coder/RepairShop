@@ -1,5 +1,7 @@
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
+using RepairShop.Application.Modules.Devices.Contracts;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Modules.Tickets;
@@ -11,8 +13,8 @@ namespace RepairShop.Application.Modules.Tickets.Commands;
 
 public class CreateTicketCommandHandler : IRequestHandler<CreateTicketCommand, TicketResponse>
 {
-    private readonly ICustomerRepository _customerRepository;
-    private readonly IDeviceRepository _deviceRepository;
+    private readonly ICustomerLookupContract _customerRepository;
+    private readonly IDeviceLookupContract _deviceRepository;
     private readonly IRepairTicketRepository _ticketRepository;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ITicketCodeGenerator _codeGenerator;
@@ -20,8 +22,8 @@ public class CreateTicketCommandHandler : IRequestHandler<CreateTicketCommand, T
     private readonly ILogger<CreateTicketCommandHandler> _logger;
 
     public CreateTicketCommandHandler(
-        ICustomerRepository customerRepository,
-        IDeviceRepository deviceRepository,
+        ICustomerLookupContract customerRepository,
+        IDeviceLookupContract deviceRepository,
         IRepairTicketRepository ticketRepository,
         IRepairStatusRepository statusRepository,
         ITicketCodeGenerator codeGenerator,
@@ -46,11 +48,11 @@ public class CreateTicketCommandHandler : IRequestHandler<CreateTicketCommand, T
     public async Task<TicketResponse> Handle(CreateTicketCommand request, CancellationToken cancellationToken)
     {
         // 1. Validate Customer
-        var customer = await _customerRepository.GetByIdAsync(request.CustomerId)
+        var customer = await _customerRepository.GetByIdAsync(request.CustomerId, cancellationToken)
             ?? throw new NotFoundException("Khách hàng", request.CustomerId);
 
         // 2. Validate Device
-        var device = await _deviceRepository.GetByIdAsync(request.DeviceId)
+        var device = await _deviceRepository.GetByIdAsync(request.DeviceId, cancellationToken)
             ?? throw new NotFoundException("Thiết bị", request.DeviceId);
 
         // 3. Kiểm tra Device thuộc Customer — chặn Customer A dùng Device của Customer B

@@ -1,8 +1,6 @@
 using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Customers;
 using RepairShop.Domain.Modules.Tickets;
 
 namespace RepairShop.Application.Common.Authorization;
@@ -28,11 +26,11 @@ public static class TicketAccessGuard
 
     /// <summary>
     /// Dùng cho Customer xem ticket của CHÍNH MÌNH (GET /tickets/{id}, GET quotes/warranty theo ticket...).
-    /// customer = null nghĩa là user hiện tại chưa có hồ sơ Customer liên kết -> chắc chắn không sở hữu gì.
+    /// customerId = null nghĩa là user hiện tại chưa có hồ sơ Customer liên kết -> chắc chắn không sở hữu gì.
     /// </summary>
-    public static void EnsureCustomerOwnsTicket(RepairTicket ticket, Customer? customer)
+    public static void EnsureCustomerOwnsTicket(RepairTicket ticket, Guid? customerId)
     {
-        if (customer is null || ticket.CustomerId != customer.Id)
+        if (customerId is null || ticket.CustomerId != customerId.Value)
             throw new ForbiddenException("Bạn không có quyền truy cập phiếu sửa chữa này.");
     }
 }

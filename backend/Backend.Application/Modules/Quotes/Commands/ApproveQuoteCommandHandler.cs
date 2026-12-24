@@ -2,6 +2,7 @@ using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Domain.Common;
 using MediatR;
@@ -12,7 +13,7 @@ namespace RepairShop.Application.Modules.Quotes.Commands;
 public class ApproveQuoteCommandHandler : IRequestHandler<ApproveQuoteCommand, QuoteResponse>
 {
     private readonly IQuoteRepository _quoteRepository;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly IRepairTicketRepository _ticketRepository;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ICurrentUserService _currentUser;
@@ -20,7 +21,7 @@ public class ApproveQuoteCommandHandler : IRequestHandler<ApproveQuoteCommand, Q
     private readonly INotificationService _notificationService;
     private readonly ILogger<ApproveQuoteCommandHandler> _logger;
 
-    public ApproveQuoteCommandHandler(IQuoteRepository quoteRepository, ICustomerRepository customerRepository,
+    public ApproveQuoteCommandHandler(IQuoteRepository quoteRepository, ICustomerLookupContract customerRepository,
         IRepairTicketRepository ticketRepository, IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser,
         IUnitOfWork unitOfWork,
@@ -42,8 +43,8 @@ public class ApproveQuoteCommandHandler : IRequestHandler<ApproveQuoteCommand, Q
         var quote = await _quoteRepository.GetByIdAsync(request.QuoteId)
             ?? throw new NotFoundException("Báo giá", request.QuoteId);
 
-        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-        QuoteAccessGuard.EnsureCustomerOwnsQuote(quote, customer);
+        var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value, cancellationToken);
+        QuoteAccessGuard.EnsureCustomerOwnsQuote(quote, customer?.Id);
 
         var userId = _currentUser.UserId!.Value;
         var ticket = quote.RepairTicket;

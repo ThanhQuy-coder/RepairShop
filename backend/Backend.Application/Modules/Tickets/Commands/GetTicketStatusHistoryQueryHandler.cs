@@ -3,6 +3,7 @@ using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Common.Authorization;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
 
@@ -11,12 +12,12 @@ namespace RepairShop.Application.Modules.Tickets.Queries;
 public class GetTicketStatusHistoryQueryHandler : IRequestHandler<GetTicketStatusHistoryQuery, List<StatusHistoryResponse>>
 {
     private readonly IRepairTicketRepository _ticketRepository;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly ICurrentUserService _currentUser;
 
     public GetTicketStatusHistoryQueryHandler(
         IRepairTicketRepository ticketRepository,
-        ICustomerRepository customerRepository,
+        ICustomerLookupContract customerRepository,
         ICurrentUserService currentUser)
     {
         _ticketRepository = ticketRepository;
@@ -33,8 +34,8 @@ public class GetTicketStatusHistoryQueryHandler : IRequestHandler<GetTicketStatu
         {
             var customer = _currentUser.UserId is null
                 ? null
-                : await _customerRepository.GetByUserIdAsync(_currentUser.UserId.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer);
+                : await _customerRepository.GetByUserIdAsync(_currentUser.UserId.Value, cancellationToken);
+            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer?.Id);
         }
         else if (_currentUser.Role == Roles.Technician)
         {

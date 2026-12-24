@@ -2,6 +2,7 @@ using RepairShop.Shared.Authorization;
 using MediatR;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Tickets;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
@@ -13,10 +14,10 @@ public record GetTicketByIdQuery(Guid TicketId) : IRequest<TicketResponse>;
 public class GetTicketByIdQueryHandler : IRequestHandler<GetTicketByIdQuery, TicketResponse>
 {
     private readonly IRepairTicketRepository _ticketRepository;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly ICurrentUserService _currentUser;
 
-    public GetTicketByIdQueryHandler(IRepairTicketRepository ticketRepository, ICustomerRepository customerRepository, ICurrentUserService currentUser)
+    public GetTicketByIdQueryHandler(IRepairTicketRepository ticketRepository, ICustomerLookupContract customerRepository, ICurrentUserService currentUser)
     {
         _ticketRepository = ticketRepository;
         _customerRepository = customerRepository;
@@ -31,8 +32,8 @@ public class GetTicketByIdQueryHandler : IRequestHandler<GetTicketByIdQuery, Tic
         // Phân nhánh ownership theo role của người gọi:
         if (_currentUser.Role == Roles.Customer)
         {
-            var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer); // Customer A xem Ticket B -> 403
+            var customer = await _customerRepository.GetByUserIdAsync(_currentUser.UserId!.Value, cancellationToken);
+            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer?.Id); // Customer A xem Ticket B -> 403
         }
         else if (_currentUser.Role == Roles.Technician)
         {

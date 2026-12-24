@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Threading;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
 using RepairShop.Domain.Common;
@@ -80,7 +81,7 @@ public class AIConsultationClient : IAIConsultationService
     private readonly IWarrantyPackageRepository? _warrantyPackageRepository;
     private readonly IWarrantyRepository? _warrantyRepository;
     private readonly IRepairTicketRepository? _repairTicketRepository;
-    private readonly ICustomerRepository? _customerRepository;
+    private readonly ICustomerLookupContract? _customerRepository;
 
     public AIConsultationClient(
         HttpClient httpClient,
@@ -93,7 +94,7 @@ public class AIConsultationClient : IAIConsultationService
         IWarrantyPackageRepository? warrantyPackageRepository = null,
         IWarrantyRepository? warrantyRepository = null,
         IRepairTicketRepository? repairTicketRepository = null,
-        ICustomerRepository? customerRepository = null)
+        ICustomerLookupContract? customerRepository = null)
     {
         _httpClient = httpClient;
         _serviceCatalog = serviceCatalog;

@@ -1,9 +1,9 @@
 using Moq;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.EventHandlers;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Identity.Contracts.Events;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Customers.Entities;
 
 namespace RepairShop.UnitTests.Application.Customers;
 

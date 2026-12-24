@@ -3,6 +3,7 @@ using MediatR;
 using RepairShop.Application.Common.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Modules.Inspections;
 
@@ -20,10 +21,10 @@ public sealed class GetInspectionQueryHandler : IRequestHandler<GetInspectionQue
     private readonly IRepairTicketRepository _tickets;
     private readonly IInspectionRepository _inspections;
     private readonly ICurrentUserService _currentUser;
-    private readonly ICustomerRepository _customers;
+    private readonly ICustomerLookupContract _customers;
 
     public GetInspectionQueryHandler(IRepairTicketRepository tickets, IInspectionRepository inspections,
-        ICurrentUserService currentUser, ICustomerRepository customers)
+        ICurrentUserService currentUser, ICustomerLookupContract customers)
     {
         _tickets = tickets;
         _inspections = inspections;
@@ -37,8 +38,8 @@ public sealed class GetInspectionQueryHandler : IRequestHandler<GetInspectionQue
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
         if (_currentUser.Role == Roles.Customer)
         {
-            var customer = await _customers.GetByUserIdAsync(_currentUser.UserId!.Value);
-            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer);
+            var customer = await _customers.GetByUserIdAsync(_currentUser.UserId!.Value, cancellationToken);
+            TicketAccessGuard.EnsureCustomerOwnsTicket(ticket, customer?.Id);
         }
         else
         {

@@ -1,26 +1,28 @@
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Devices.Contracts.Ports;
 using RepairShop.Application.Modules.Devices.DTOs;
+using RepairShop.Application.Modules.Devices.Persistence;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Devices.Queries;
 
-public class GetDevicesByCustomerQueryHandler : IRequestHandler<GetDevicesByCustomerQuery, List<DeviceResponse>>
+internal sealed class GetDevicesByCustomerQueryHandler : IRequestHandler<GetDevicesByCustomerQuery, List<DeviceResponse>>
 {
     private readonly IDeviceRepository _deviceRepository;
-    private readonly IRepairTicketRepository _ticketRepository;
+    private readonly IDeviceActiveTicketLookup _activeTicketLookup;
 
-    public GetDevicesByCustomerQueryHandler(IDeviceRepository deviceRepository,
-        IRepairTicketRepository ticketRepository)
+    public GetDevicesByCustomerQueryHandler(
+        IDeviceRepository deviceRepository,
+        IDeviceActiveTicketLookup activeTicketLookup)
     {
         _deviceRepository = deviceRepository;
-        _ticketRepository = ticketRepository;
+        _activeTicketLookup = activeTicketLookup;
     }
 
     public async Task<List<DeviceResponse>> Handle(GetDevicesByCustomerQuery request, CancellationToken cancellationToken)
     {
         var devices = await _deviceRepository.GetByCustomerIdAsync(request.CustomerId);
 
-        var lockedIds = await _ticketRepository
+        var lockedIds = await _activeTicketLookup
             .GetDeviceIdsWithActiveTicketAsync(devices.Select(d => d.Id), cancellationToken);
 
         return devices.Select(d => new DeviceResponse(

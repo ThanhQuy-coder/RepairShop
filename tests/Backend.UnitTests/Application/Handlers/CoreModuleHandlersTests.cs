@@ -15,7 +15,7 @@ using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Billing;
 using RepairShop.Domain.Modules.Billing.Enums;
-using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inspections;
 using RepairShop.Domain.Modules.Quotes;

@@ -8,8 +8,8 @@ using RepairShop.Domain.Modules.Appointments;
 using RepairShop.Domain.Modules.Billing;
 using RepairShop.Domain.Modules.Catalog.Entities;
 using RepairShop.Domain.Modules.Content.Entities;
-using RepairShop.Domain.Modules.Customers;
-using RepairShop.Domain.Modules.Devices;
+using RepairShop.Domain.Modules.Customers.Entities;
+using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Diagnostics.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inspections;
@@ -22,6 +22,8 @@ using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Warranty;
 using RepairShop.Infrastructure.Modules.Catalog.Persistence;
 using RepairShop.Infrastructure.Modules.Content.Persistence;
+using RepairShop.Infrastructure.Modules.Customers.Persistence;
+using RepairShop.Infrastructure.Modules.Devices.Persistence;
 using RepairShop.Infrastructure.Modules.Diagnostics.Persistence;
 using RepairShop.Infrastructure.Modules.Identity.Persistence;
 using RepairShop.Infrastructure.Modules.Inventory.Persistence;
@@ -29,7 +31,7 @@ using RepairShop.Infrastructure.Modules.Notifications.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext
+public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
@@ -85,6 +87,7 @@ public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDi
         modelBuilder.UsePropertyAccessMode(PropertyAccessMode.Field);
 
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+        CrossModuleForeignKeyConfiguration.Configure(modelBuilder);
     }
 
     public Task AcquirePartLockAsync(Guid partId, CancellationToken cancellationToken = default)

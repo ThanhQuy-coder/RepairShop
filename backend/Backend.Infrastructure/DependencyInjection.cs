@@ -34,11 +34,10 @@ public static class DependencyInjection
         // Adapter tạm thời cung cấp điểm đánh giá cho IServiceRatingLookup (chuyển sang ReviewsModule ở MIG-07).
         services.AddScoped<RepairShop.Application.Modules.Catalog.Contracts.Ports.IServiceRatingLookup, TemporaryServiceRatingLookup>();
 
-        // Customers & Devices (sẽ tách ở MIG-05)
-        services.AddScoped<IBrandRepository, BrandRepository>();
-        services.AddScoped<IDeviceModelRepository, DeviceModelRepository>();
-        services.AddScoped<IDeviceRepository, DeviceRepository>();
-        services.AddScoped<ICustomerRepository, CustomerRepository>();
+        // Customers & Devices đã tách sang CustomersModule / DevicesModule (MIG-05).
+        // Inverted port tạm thời cho Devices -> Tickets (chuyển sang TicketsModule ở MIG-09).
+        services.AddScoped<RepairShop.Application.Modules.Devices.Contracts.Ports.IDeviceActiveTicketLookup,
+            RepairShop.Application.Modules.Tickets.Services.DeviceActiveTicketLookupService>();
 
         // Inventory & Notifications đã tách sang InventoryModule / NotificationsModule (MIG-04).
 
@@ -63,7 +62,6 @@ public static class DependencyInjection
 
         // Đăng ký TƯỜNG MINH từng IDataSeeder thay cho reflection scan để tránh đăng ký trùng
         // khi từng module tự đăng ký seeder của mình trong Add<Module>Module().
-        services.AddScoped<IDataSeeder, BrandAndDeviceModelSeeder>();
         services.AddScoped<IDataSeeder, SlaPolicySeeder>();
         services.AddScoped<IDataSeeder, ReviewSampleSeeder>();
 

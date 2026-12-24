@@ -5,9 +5,10 @@ using Moq;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.AIAdvisory.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
+using RepairShop.Application.Modules.Customers.Contracts.DTOs;
 using RepairShop.Application.Modules.Warranty.Queries;
 using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Customers;
 using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Warranty;
 using RepairShop.Infrastructure.AI;
@@ -34,7 +35,7 @@ public class AISecurityAndResilienceTests
         IWarrantyPackageRepository? packageRepo = null,
         IWarrantyRepository? warrantyRepo = null,
         IRepairTicketRepository? ticketRepo = null,
-        ICustomerRepository? customerRepo = null)
+        ICustomerLookupContract? customerRepo = null)
     {
         var httpClient = new HttpClient(new StubHttpMessageHandler(response))
         {
@@ -207,7 +208,7 @@ public class AISecurityAndResilienceTests
     [Fact]
     public async Task GetConsultationAsync_GuestWithoutExplicitCode_NeverQueriesCustomerHistory()
     {
-        var customerRepo = new Mock<ICustomerRepository>();
+        var customerRepo = new Mock<ICustomerLookupContract>();
         var warrantyRepo = new Mock<IWarrantyRepository>();
         var ticketRepo = new Mock<IRepairTicketRepository>();
         var pkgRepo = new Mock<IWarrantyPackageRepository>();
@@ -240,7 +241,7 @@ public class AISecurityAndResilienceTests
             AllowWarranty: true, AllowTracking: true));
 
         Assert.Equal("NEED_CLARIFICATION", result.Status);
-        customerRepo.Verify(r => r.GetByUserIdAsync(It.IsAny<Guid>()), Times.Never);
+        customerRepo.Verify(r => r.GetByUserIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
         warrantyRepo.Verify(r => r.GetByCustomerIdAsync(It.IsAny<Guid>()), Times.Never);
         ticketRepo.Verify(r => r.GetByCustomerForHistoryAsync(It.IsAny<Guid>()), Times.Never);
     }
@@ -249,10 +250,10 @@ public class AISecurityAndResilienceTests
     public async Task GetConsultationAsync_CustomerWithUserId_LoadsCustomerWarrantyAndTrackingContext()
     {
         var userId = Guid.NewGuid();
-        var customer = new Customer("Nguyễn Văn A", "0901234567", null, null, userId);
+        var customer = new CustomerSummaryDto(Guid.NewGuid(), userId, "Nguyễn Văn A", "0901234567", null, null);
 
-        var customerRepo = new Mock<ICustomerRepository>();
-        customerRepo.Setup(r => r.GetByUserIdAsync(userId)).ReturnsAsync(customer);
+        var customerRepo = new Mock<ICustomerLookupContract>();
+        customerRepo.Setup(r => r.GetByUserIdAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync(customer);
 
         var w = new Warranty("BH-CUS-01", Guid.NewGuid(), new DateOnly(2026, 10, 1), new DateOnly(2027, 4, 1));
         var warrantyRepo = new Mock<IWarrantyRepository>();

@@ -6,6 +6,7 @@ using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Catalog.Contracts;
 using RepairShop.Application.Modules.Catalog.Contracts.DTOs;
+using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
 using RepairShop.Application.Modules.Quotes;
@@ -27,7 +28,7 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
     private readonly IQuoteRepository _quoteRepository;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ICurrentUserService _currentUser;
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly IServiceCatalogContract _serviceCatalog;
     private readonly IInventoryReadContract _inventoryRead;
     private readonly INotificationService _notificationService;
@@ -38,7 +39,7 @@ public class CreateQuoteCommandHandler : IRequestHandler<CreateQuoteCommand, Quo
         IQuoteRepository quoteRepository,
         IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser,
-        ICustomerRepository customerRepository,
+        ICustomerLookupContract customerRepository,
         IServiceCatalogContract serviceCatalog,
         IInventoryReadContract inventoryRead,
         INotificationService notificationService,

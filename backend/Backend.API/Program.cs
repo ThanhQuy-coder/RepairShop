@@ -8,6 +8,8 @@ using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Infrastructure;
 using RepairShop.Infrastructure.Modules.Catalog;
 using RepairShop.Infrastructure.Modules.Content;
+using RepairShop.Infrastructure.Modules.Customers;
+using RepairShop.Infrastructure.Modules.Devices;
 using RepairShop.Infrastructure.Modules.Diagnostics;
 using RepairShop.Infrastructure.Modules.Identity;
 using RepairShop.Infrastructure.Modules.Inventory;
@@ -36,6 +38,8 @@ try
     builder.Services.AddDiagnosticsModule();
     builder.Services.AddNotificationsModule();
     builder.Services.AddInventoryModule();
+    builder.Services.AddCustomersModule();
+    builder.Services.AddDevicesModule();
     builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {

@@ -1,32 +1,33 @@
 using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts.Events;
 using RepairShop.Application.Modules.Customers.DTOs;
+using RepairShop.Application.Modules.Customers.Persistence;
 using RepairShop.Application.Modules.Identity.Contracts;
-using RepairShop.Domain.Modules.Customers;
+using RepairShop.Domain.Modules.Customers.Entities;
 using MediatR;
-using Microsoft.Extensions.Logging;
-using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
 
 namespace RepairShop.Application.Modules.Customers.Commands;
 
-public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, CustomerResponse>
+internal sealed class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, CustomerResponse>
 {
     private readonly ICustomerRepository _customerRepository;
     private readonly IUserLookupContract _userLookup;
-    private readonly ILogger<CreateCustomerCommandHandler> _logger;
-    private readonly IAppointmentRepository _appointmentRepository;
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IPublisher _publisher;
 
-    public CreateCustomerCommandHandler(ICustomerRepository customerRepository,
-        ILogger<CreateCustomerCommandHandler> logger,
+    public CreateCustomerCommandHandler(
+        ICustomerRepository customerRepository,
         IUserLookupContract userLookup,
-        IAppointmentRepository appointmentRepository)
+        IUnitOfWork unitOfWork,
+        IPublisher publisher)
     {
         _customerRepository = customerRepository;
         _userLookup = userLookup;
-        _logger = logger;
-        _appointmentRepository = appointmentRepository;
+        _unitOfWork = unitOfWork;
+        _publisher = publisher;
     }
 
     public async Task<CustomerResponse> Handle(CreateCustomerCommand request, CancellationToken cancellationToken)
@@ -72,21 +73,15 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         var customer = new Customer(request.FullName, request.Phone,
             emailUser, request.Address, linkedUserId);
 
-        await _customerRepository.AddAsync(customer);
-        await _customerRepository.SaveChangesAsync();
-
-        var appointmentUpdated = await _appointmentRepository.UpdateCustomerIdAsync(request.Phone, customer.Id);
-
-        if (appointmentUpdated > 0)
+        await _unitOfWork.ExecuteInTransactionAsync(async () =>
         {
-            _logger.LogInformation("Cập nhật {Count} cuộc hẹn với số điện thoại {Phone} sang CustomerId: {CustomerId}",
-                appointmentUpdated, request.Phone, customer.Id);
-        }
-        else
-        {
-            _logger.LogInformation("Không tìm thấy cuộc hẹn nào với số điện thoại {Phone} để cập nhật sang CustomerId: {CustomerId}",
-                request.Phone, customer.Id);
-        }
+            await _customerRepository.AddAsync(customer);
+            await _customerRepository.SaveChangesAsync();
+
+            await _publisher.Publish(
+                new CustomerCreatedIntegrationEvent(customer.Id, request.Phone, linkedUserId),
+                cancellationToken);
+        }, cancellationToken);
 
         return new CustomerResponse(customer.Id, customer.FullName, customer.Phone, customer.Email,
             customer.Address, customer.CreatedAt);

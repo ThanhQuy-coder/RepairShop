@@ -1,4 +1,5 @@
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Customers.Contracts;
 using MediatR;
 
 namespace RepairShop.Application.Modules.Warranty.Queries;
@@ -11,11 +12,11 @@ public record GetMyWarrantiesQuery : IRequest<List<MyWarrantyItem>>;
 
 public class GetMyWarrantiesQueryHandler : IRequestHandler<GetMyWarrantiesQuery, List<MyWarrantyItem>>
 {
-    private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerLookupContract _customerRepository;
     private readonly IWarrantyRepository _warrantyRepository; // mới, xem mục 4
     private readonly ICurrentUserService _currentUser;
 
-    public GetMyWarrantiesQueryHandler(ICustomerRepository customerRepository,
+    public GetMyWarrantiesQueryHandler(ICustomerLookupContract customerRepository,
         IWarrantyRepository warrantyRepository, ICurrentUserService currentUser)
     {
         _customerRepository = customerRepository;
