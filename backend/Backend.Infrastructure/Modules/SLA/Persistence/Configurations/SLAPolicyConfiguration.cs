@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.SLA.Entities;
 
-namespace RepairShop.Infrastructure.Persistence.Configurations;
+namespace RepairShop.Infrastructure.Modules.SLA.Persistence.Configurations;
 
-public sealed class SLAPolicyConfiguration : IEntityTypeConfiguration<SLAPolicy>
+internal sealed class SLAPolicyConfiguration : IEntityTypeConfiguration<SLAPolicy>
 {
     public void Configure(EntityTypeBuilder<SLAPolicy> builder)
     {

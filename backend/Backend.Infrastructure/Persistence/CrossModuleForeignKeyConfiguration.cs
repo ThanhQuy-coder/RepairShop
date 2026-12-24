@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
+using RepairShop.Domain.Modules.SLA.Entities;
 using RepairShop.Domain.Modules.Tickets;
 
 namespace RepairShop.Infrastructure.Persistence;
@@ -40,5 +41,12 @@ internal static class CrossModuleForeignKeyConfiguration
             .WithMany()
             .HasForeignKey(t => t.DeviceId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // SLA -> Tickets (giữ nguyên Cascade hiện hữu trên DB, bỏ C# navigation khỏi TicketSLA)
+        modelBuilder.Entity<TicketSLA>()
+            .HasOne<RepairTicket>()
+            .WithMany()
+            .HasForeignKey(x => x.RepairTicketId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

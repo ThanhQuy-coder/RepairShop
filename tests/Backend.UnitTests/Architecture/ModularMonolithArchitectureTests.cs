@@ -49,7 +49,8 @@ public sealed class ModularMonolithArchitectureTests
         "Notifications",
         "Inventory",
         "Customers",
-        "Devices"
+        "Devices",
+        "SLA"
     };
 
     /// <summary>
@@ -240,6 +241,14 @@ public sealed class ModularMonolithArchitectureTests
                 if (targetLayer == "Application" && isContractNamespace && allowedTargets.Contains(targetModule))
                     continue;
 
+                // DEC-13: 3 bộ truy vấn đa bảng chỉ đọc trong ReadOnlyDbContextWhitelist được phép
+                // JOIN trực tiếp Domain entities của các module nằm trong DAG Allowlist của nó.
+                var ownerTypeName = type.DeclaringType?.FullName ?? fullName;
+                if (ReadOnlyDbContextWhitelist.Contains(ownerTypeName) &&
+                    targetLayer == "Domain" &&
+                    allowedTargets.Contains(targetModule))
+                    continue;
+
                 violations.Add($"[DAG/Boundary] {fullName} ({sourceLayer}) -> {dep.FullName} ({targetLayer})");
             }
         }
@@ -384,6 +393,20 @@ public sealed class ModularMonolithArchitectureTests
 
         Assert.True(violations.Count == 0,
             $"Common namespaces không được tham chiếu các module đã chuyển đổi:\n{string.Join("\n", violations.Distinct())}");
+    }
+
+    [Fact]
+    public void AppDbContext_ShouldNotContainSlaLifecycleHook()
+    {
+        const BindingFlags flags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var forbiddenMethods = typeof(AppDbContext).GetMethods(flags)
+            .Select(m => m.Name)
+            .Where(name => name.Contains("SlaLifecycle", StringComparison.OrdinalIgnoreCase) ||
+                           name.Contains("SynchronizeTicketSla", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.True(forbiddenMethods.Count == 0,
+            $"AppDbContext không được chứa SLA lifecycle hook (đã tách sang SLA module ở MIG-06): {string.Join(", ", forbiddenMethods)}");
     }
 
     private static string? ExtractModuleName(string? ns, out string layer)

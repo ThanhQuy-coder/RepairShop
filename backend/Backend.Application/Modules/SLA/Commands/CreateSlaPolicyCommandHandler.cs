@@ -1,12 +1,12 @@
 using MediatR;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.SLA.DTOs;
+using RepairShop.Application.Modules.SLA.Persistence;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.SLA.Entities;
 
 namespace RepairShop.Application.Modules.SLA.Commands;
 
-public sealed class CreateSlaPolicyCommandHandler(ISlaPolicyRepository repository)
+internal sealed class CreateSlaPolicyCommandHandler(ISlaPolicyRepository repository)
     : IRequestHandler<CreateSlaPolicyCommand, SlaPolicyResponse>
 {
     public async Task<SlaPolicyResponse> Handle(

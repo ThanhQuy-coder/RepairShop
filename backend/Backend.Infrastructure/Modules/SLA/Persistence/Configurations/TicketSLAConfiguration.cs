@@ -1,10 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.SLA.Entities;
 
-namespace RepairShop.Infrastructure.Persistence.Configurations;
+namespace RepairShop.Infrastructure.Modules.SLA.Persistence.Configurations;
 
-public sealed class TicketSLAConfiguration : IEntityTypeConfiguration<TicketSLA>
+internal sealed class TicketSLAConfiguration : IEntityTypeConfiguration<TicketSLA>
 {
     public void Configure(EntityTypeBuilder<TicketSLA> builder)
     {
@@ -12,8 +12,7 @@ public sealed class TicketSLAConfiguration : IEntityTypeConfiguration<TicketSLA>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.StatusCode).HasMaxLength(50).IsRequired();
         builder.HasIndex(x => new { x.RepairTicketId, x.Status });
-        builder.HasOne(x => x.RepairTicket).WithMany()
-            .HasForeignKey(x => x.RepairTicketId).OnDelete(DeleteBehavior.Cascade);
+        // Cross-module FK TicketSLA -> RepairTicket đã chuyển sang CrossModuleForeignKeyConfiguration.
         builder.HasOne(x => x.SLAPolicy).WithMany()
             .HasForeignKey(x => x.SLAPolicyId).OnDelete(DeleteBehavior.Restrict);
     }

@@ -1,16 +1,18 @@
-using RepairShop.Shared.Authorization;
+using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.SLA.DTOs;
+using RepairShop.Application.Modules.SLA.Queries;
 using RepairShop.Domain.Common.Enums;
+using RepairShop.Domain.Modules.SLA.Enums;
+using RepairShop.Shared.Authorization;
 
 namespace RepairShop.API.Controllers;
 
 [ApiController]
 [Route("api/sla")]
 [Authorize(Policy = AuthorizationPolicies.StaffOnly)]
-public sealed class SlaDashboardController(ISlaQueryService queryService) : ControllerBase
+public sealed class SlaDashboardController(IMediator mediator) : ControllerBase
 {
     [HttpGet("tickets")]
     public async Task<ActionResult<SlaTicketListResponse>> GetTickets(
@@ -26,21 +28,22 @@ public sealed class SlaDashboardController(ISlaQueryService queryService) : Cont
         if (!TryParseDeviceType(deviceType, out var parsedDeviceType))
             return BadRequest("deviceType không hợp lệ.");
 
-        return Ok(await queryService.GetTicketsAsync(
-            parsedStatus, statusCode, parsedDeviceType, page, pageSize, cancellationToken));
+        return Ok(await mediator.Send(
+            new GetSlaTicketsQuery(parsedStatus, statusCode, parsedDeviceType, page, pageSize),
+            cancellationToken));
     }
 
     [HttpGet("my-tickets")]
     [Authorize(Policy = AuthorizationPolicies.TechnicianOrAdmin)]
     public async Task<ActionResult<SlaMyTicketsResponse>> GetMyTickets(
         CancellationToken cancellationToken)
-        => Ok(await queryService.GetMyTicketsAsync(cancellationToken));
+        => Ok(await mediator.Send(new GetMySlaTicketsQuery(), cancellationToken));
 
     [HttpGet("/api/reports/sla-analytics")]
     [Authorize(Policy = AuthorizationPolicies.AdminOnly)]
     public async Task<ActionResult<SlaAnalyticsResponse>> GetAnalytics(
         CancellationToken cancellationToken)
-        => Ok(await queryService.GetAnalyticsAsync(cancellationToken));
+        => Ok(await mediator.Send(new GetSlaAnalyticsQuery(), cancellationToken));
 
     private static bool TryParseStatus(string? value, out SLAStatus? status)
     {

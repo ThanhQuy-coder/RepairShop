@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.SLA.Persistence;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.SLA.Entities;
 
-namespace RepairShop.Infrastructure.Persistence.Repositories;
+namespace RepairShop.Infrastructure.Modules.SLA.Persistence;
 
-public sealed class SlaPolicyRepository(AppDbContext context) : ISlaPolicyRepository
+internal sealed class SlaPolicyRepository(ISlaDbContext context) : ISlaPolicyRepository
 {
     public async Task<IReadOnlyList<SLAPolicy>> GetAllAsync(CancellationToken cancellationToken)
         => await context.SLAPolicies.AsNoTracking()
@@ -21,6 +21,15 @@ public sealed class SlaPolicyRepository(AppDbContext context) : ISlaPolicyReposi
 
     public Task<SLAPolicy?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
         => context.SLAPolicies.SingleOrDefaultAsync(policy => policy.Id == id, cancellationToken);
+
+    public Task<SLAPolicy?> FindBestMatchingActiveAsync(
+        string statusCode, DeviceType deviceType, CancellationToken cancellationToken = default)
+        => context.SLAPolicies
+            .Where(candidate => candidate.IsActive &&
+                candidate.StatusCode == statusCode &&
+                (candidate.DeviceType == deviceType || candidate.DeviceType == null))
+            .OrderByDescending(candidate => candidate.DeviceType.HasValue)
+            .FirstOrDefaultAsync(cancellationToken);
 
     public Task AddAsync(SLAPolicy policy, CancellationToken cancellationToken)
         => context.SLAPolicies.AddAsync(policy, cancellationToken).AsTask();

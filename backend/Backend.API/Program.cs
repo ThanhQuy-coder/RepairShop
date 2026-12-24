@@ -14,6 +14,7 @@ using RepairShop.Infrastructure.Modules.Diagnostics;
 using RepairShop.Infrastructure.Modules.Identity;
 using RepairShop.Infrastructure.Modules.Inventory;
 using RepairShop.Infrastructure.Modules.Notifications;
+using RepairShop.Infrastructure.Modules.SLA;
 using Serilog;
 using RepairShop.Infrastructure.Persistence.Seeders;
 
@@ -40,6 +41,7 @@ try
     builder.Services.AddInventoryModule();
     builder.Services.AddCustomersModule();
     builder.Services.AddDevicesModule();
+    builder.Services.AddSlaModule();
     builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
     builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(options =>
     {

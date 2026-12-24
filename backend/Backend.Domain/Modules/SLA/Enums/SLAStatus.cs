@@ -1,4 +1,4 @@
-namespace RepairShop.Domain.Common.Enums;
+namespace RepairShop.Domain.Modules.SLA.Enums;
 
 public enum SLAStatus
 {

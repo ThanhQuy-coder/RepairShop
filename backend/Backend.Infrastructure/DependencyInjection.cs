@@ -7,7 +7,6 @@ using RepairShop.Infrastructure.ExternalServices;
 using RepairShop.Infrastructure.Identity;
 using RepairShop.Infrastructure.Persistence.Repositories;
 using RepairShop.Infrastructure.Persistence.Seeders;
-using RepairShop.Infrastructure.SLA;
 
 namespace RepairShop.Infrastructure;
 
@@ -55,14 +54,13 @@ public static class DependencyInjection
         services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<ITimeSlotConfigRepository, TimeSlotConfigRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-        services.AddScoped<ISlaPolicyRepository, SlaPolicyRepository>();
-        services.AddScoped<ISlaQueryService, SlaQueryService>();
-        services.AddHostedService<SlaMonitoringWorker>();
+        // SLA đã tách sang SlaModule (MIG-06).
+        // Adapter tạm thời cung cấp thông tin ticket cho SLA monitoring (chuyển sang TicketsModule ở MIG-09).
+        services.AddScoped<RepairShop.Application.Modules.Tickets.Contracts.ITicketSlaInfoContract, TemporaryTicketSlaInfoContract>();
         services.AddHostedService<AppointmentNoShowWorker>();
 
         // Đăng ký TƯỜNG MINH từng IDataSeeder thay cho reflection scan để tránh đăng ký trùng
         // khi từng module tự đăng ký seeder của mình trong Add<Module>Module().
-        services.AddScoped<IDataSeeder, SlaPolicySeeder>();
         services.AddScoped<IDataSeeder, ReviewSampleSeeder>();
 
         // AIAdvisory

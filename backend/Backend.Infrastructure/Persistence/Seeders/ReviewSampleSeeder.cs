@@ -6,6 +6,7 @@ using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;
+using RepairShop.Domain.Modules.SLA.Enums;
 using RepairShop.Domain.Modules.Tickets;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;

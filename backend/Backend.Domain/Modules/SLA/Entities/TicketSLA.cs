@@ -1,8 +1,7 @@
 using RepairShop.Domain.Common;
-using RepairShop.Domain.Common.Enums;
-using RepairShop.Domain.Modules.Tickets;
+using RepairShop.Domain.Modules.SLA.Enums;
 
-namespace RepairShop.Domain.Modules.SLA;
+namespace RepairShop.Domain.Modules.SLA.Entities;
 
 public sealed class TicketSLA : BaseEntity
 {
@@ -14,7 +13,6 @@ public sealed class TicketSLA : BaseEntity
     public DateTime? CompletedAt { get; private set; }
     public DateTime? OverdueNotifiedAt { get; private set; }
     public SLAStatus Status { get; private set; }
-    public RepairTicket RepairTicket { get; private set; } = default!;
     public SLAPolicy SLAPolicy { get; private set; } = default!;
 
     private TicketSLA() { }

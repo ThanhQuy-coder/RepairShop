@@ -1,10 +1,10 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.SLA.Persistence;
 
 namespace RepairShop.Application.Modules.SLA.Commands;
 
-public sealed class UpdateSlaPolicyCommandHandler(ISlaPolicyRepository repository)
+internal sealed class UpdateSlaPolicyCommandHandler(ISlaPolicyRepository repository)
     : IRequestHandler<UpdateSlaPolicyCommand>
 {
     public async Task Handle(UpdateSlaPolicyCommand request, CancellationToken cancellationToken)

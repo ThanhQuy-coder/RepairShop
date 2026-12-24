@@ -9,6 +9,7 @@ using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Tickets.Enums;
+using RepairShop.Domain.Modules.Tickets.Events;
 using RepairShop.Domain.Modules.Warranty.Enums;
 
 namespace RepairShop.Domain.Modules.Tickets;
@@ -93,6 +94,8 @@ public class RepairTicket : BaseEntity
 
         StatusId = checkedInStatus.Id;
         Status = checkedInStatus;
+
+        AddDomainEvent(new TicketCreatedDomainEvent(Id, DeviceId, checkedInStatus.Code, ReceivedAt));
     }
 
     // ───────────────────────── Ghi nhận ảnh hiện trạng ─────────────────────────
@@ -325,10 +328,14 @@ public class RepairTicket : BaseEntity
     {
         RepairTicketStateMachine.EnsureCanTransition(Status.Code, newStatus.Code);
 
+        var previousStatusCode = Status.Code;
         StatusId = newStatus.Id;
         Status = newStatus;
         _statusHistories.Add(new RepairTicketStatusHistory(Id, newStatus, changedByUserId, note));
         MarkUpdated();
+
+        AddDomainEvent(new TicketStatusChangedDomainEvent(
+            Id, DeviceId, previousStatusCode, newStatus.Code, DateTime.UtcNow));
     }
 
     private void EnsureTechnicianAssigned()

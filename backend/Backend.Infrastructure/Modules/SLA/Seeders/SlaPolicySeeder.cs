@@ -1,11 +1,13 @@
-using Microsoft.EntityFrameworkCore;
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using RepairShop.Domain.Common.Enums;
-using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.SLA.Entities;
+using RepairShop.Infrastructure.Modules.SLA.Persistence;
+using RepairShop.Infrastructure.Persistence.Seeders;
 
-namespace RepairShop.Infrastructure.Persistence.Seeders;
+namespace RepairShop.Infrastructure.Modules.SLA.Seeders;
 
-public sealed class SlaPolicySeeder(AppDbContext context) : IDataSeeder
+internal sealed class SlaPolicySeeder(ISlaDbContext context) : IDataSeeder
 {
     public int Order => 35;
 
@@ -28,9 +30,7 @@ public sealed class SlaPolicySeeder(AppDbContext context) : IDataSeeder
         {
             var policy = new SLAPolicy(data.StatusCode, data.DeviceType, data.DurationMinutes);
             context.SLAPolicies.Add(policy);
-            context.Entry(policy).Property(item => item.Id).CurrentValue = data.Id;
-            context.Entry(policy).Property(item => item.CreatedAt).CurrentValue = data.CreatedAt;
-            context.Entry(policy).Property(item => item.UpdatedAt).CurrentValue = data.UpdatedAt;
+            context.SetSeedAuditFields(policy, data.Id, data.CreatedAt, data.UpdatedAt);
         }
         await context.SaveChangesAsync(cancellationToken);
     }

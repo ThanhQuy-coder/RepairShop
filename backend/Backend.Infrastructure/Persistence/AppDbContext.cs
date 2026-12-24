@@ -17,7 +17,7 @@ using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Notifications.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Reviews;
-using RepairShop.Domain.Modules.SLA;
+using RepairShop.Domain.Modules.SLA.Entities;
 using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Warranty;
 using RepairShop.Infrastructure.Modules.Catalog.Persistence;
@@ -28,10 +28,11 @@ using RepairShop.Infrastructure.Modules.Diagnostics.Persistence;
 using RepairShop.Infrastructure.Modules.Identity.Persistence;
 using RepairShop.Infrastructure.Modules.Inventory.Persistence;
 using RepairShop.Infrastructure.Modules.Notifications.Persistence;
+using RepairShop.Infrastructure.Modules.SLA.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext
+public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;
@@ -101,11 +102,17 @@ public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDi
     public void TrackNewInventoryTransaction(InventoryTransaction transaction) =>
         Entry(transaction).State = EntityState.Added;
 
+    public void SetSeedAuditFields(SLAPolicy policy, Guid id, DateTime createdAt, DateTime? updatedAt)
+    {
+        Entry(policy).Property(item => item.Id).CurrentValue = id;
+        Entry(policy).Property(item => item.CreatedAt).CurrentValue = createdAt;
+        Entry(policy).Property(item => item.UpdatedAt).CurrentValue = updatedAt;
+    }
+
     public override async Task<int> SaveChangesAsync(
         CancellationToken cancellationToken = default)
     {
         await DispatchDomainEventsAsync(cancellationToken);
-        await SynchronizeTicketSlaLifecycleAsync(cancellationToken);
 
         var result = await base.SaveChangesAsync(cancellationToken);
 
@@ -168,50 +175,6 @@ public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDi
                 _logger?.LogError(ex, "Lỗi khi phát sự kiện Post-Commit {EventType}.",
                     integrationEvent.GetType().Name);
             }
-        }
-    }
-
-    private async Task SynchronizeTicketSlaLifecycleAsync(CancellationToken cancellationToken)
-    {
-        var ticketEntries = ChangeTracker.Entries<RepairTicket>()
-            .Where(entry => entry.State == EntityState.Added ||
-                (entry.State == EntityState.Modified &&
-                 entry.Property(ticket => ticket.StatusId).IsModified))
-            .ToList();
-
-        foreach (var entry in ticketEntries)
-        {
-            var ticket = entry.Entity;
-            var statusCode = ticket.Status?.Code
-                ?? await RepairStatuses.Where(status => status.Id == ticket.StatusId)
-                    .Select(status => status.Code)
-                    .SingleAsync(cancellationToken);
-            var deviceType = ticket.Device?.DeviceType
-                ?? await Devices.Where(device => device.Id == ticket.DeviceId)
-                    .Select(device => device.DeviceType)
-                    .SingleAsync(cancellationToken);
-
-            if (entry.State == EntityState.Modified)
-            {
-                var activeSlas = await TicketSLAs
-                    .Where(sla => sla.RepairTicketId == ticket.Id &&
-                        sla.Status != SLAStatus.Completed)
-                    .ToListAsync(cancellationToken);
-                foreach (var activeSla in activeSlas)
-                    activeSla.Complete(DateTime.UtcNow);
-            }
-
-            var policy = await SLAPolicies
-                .Where(candidate => candidate.IsActive &&
-                    candidate.StatusCode == statusCode &&
-                    (candidate.DeviceType == deviceType || candidate.DeviceType == null))
-                .OrderByDescending(candidate => candidate.DeviceType.HasValue)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (policy is not null)
-                TicketSLAs.Add(new TicketSLA(ticket.Id, policy.Id, statusCode,
-                    entry.State == EntityState.Added ? ticket.ReceivedAt : DateTime.UtcNow,
-                    policy.DurationMinutes));
         }
     }
 }

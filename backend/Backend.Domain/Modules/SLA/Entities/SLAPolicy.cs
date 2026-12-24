@@ -2,7 +2,7 @@ using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
 
-namespace RepairShop.Domain.Modules.SLA;
+namespace RepairShop.Domain.Modules.SLA.Entities;
 
 public sealed class SLAPolicy : BaseEntity
 {
