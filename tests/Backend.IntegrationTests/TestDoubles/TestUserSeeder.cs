@@ -1,7 +1,8 @@
+using RepairShop.Application.Modules.Identity.Services;
 using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Domain.Common;
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

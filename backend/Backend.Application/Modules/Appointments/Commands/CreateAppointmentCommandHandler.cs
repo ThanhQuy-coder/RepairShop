@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Common;
 using RepairShop.Application.Modules.Appointments.Mappings;
+using RepairShop.Application.Modules.Appointments.Services;
 
 namespace RepairShop.Application.Modules.Appointments.Commands;
 

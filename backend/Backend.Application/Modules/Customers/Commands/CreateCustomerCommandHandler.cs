@@ -2,6 +2,7 @@ using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.DTOs;
+using RepairShop.Application.Modules.Identity.Contracts;
 using RepairShop.Domain.Modules.Customers;
 using MediatR;
 using Microsoft.Extensions.Logging;
@@ -13,17 +14,17 @@ namespace RepairShop.Application.Modules.Customers.Commands;
 public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerCommand, CustomerResponse>
 {
     private readonly ICustomerRepository _customerRepository;
-    private readonly IUserRepository _userRepository;
+    private readonly IUserLookupContract _userLookup;
     private readonly ILogger<CreateCustomerCommandHandler> _logger;
     private readonly IAppointmentRepository _appointmentRepository;
 
     public CreateCustomerCommandHandler(ICustomerRepository customerRepository,
         ILogger<CreateCustomerCommandHandler> logger,
-        IUserRepository userRepository,
+        IUserLookupContract userLookup,
         IAppointmentRepository appointmentRepository)
     {
         _customerRepository = customerRepository;
-        _userRepository = userRepository;
+        _userLookup = userLookup;
         _logger = logger;
         _appointmentRepository = appointmentRepository;
     }
@@ -36,10 +37,10 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
 
         if (request.UserId is not null)
         {
-            var user = await _userRepository.GetByIdAsync(request.UserId.Value)
+            var user = await _userLookup.GetByIdAsync(request.UserId.Value, cancellationToken)
                 ?? throw new NotFoundException("Tài khoản", request.UserId.Value);
 
-            if (user.Role?.Name != Roles.Customer)
+            if (user.RoleName != Roles.Customer)
                 throw new DomainException($"Tài khoản '{user.Email}' không có vai trò Customer.");
 
             var alreadyLinked = await _customerRepository.GetByUserIdAsync(request.UserId.Value);
@@ -51,10 +52,10 @@ public class CreateCustomerCommandHandler : IRequestHandler<CreateCustomerComman
         string? emailUser = request.Email;
         if (linkedUserId is null)
         {
-            var userWithSamePhone = await _userRepository.GetByPhoneAsync(request.Phone);
+            var userWithSamePhone = await _userLookup.GetByPhoneAsync(request.Phone, cancellationToken);
             if (userWithSamePhone is not null)
             {
-                if (userWithSamePhone.Role?.Name != Roles.Customer)
+                if (userWithSamePhone.RoleName != Roles.Customer)
                     throw new DomainException(
                         $"Số điện thoại '{request.Phone}' đang thuộc tài khoản không phải Customer.");
 

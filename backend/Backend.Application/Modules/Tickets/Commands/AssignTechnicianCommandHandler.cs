@@ -1,6 +1,7 @@
 using RepairShop.Shared.Authorization;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
+using RepairShop.Application.Modules.Identity.Contracts;
 using RepairShop.Application.Modules.Tickets.DTOs;
 using RepairShop.Domain.Common;
 using MediatR;
@@ -12,7 +13,7 @@ namespace RepairShop.Application.Modules.Tickets.Commands;
 public class AssignTechnicianCommandHandler : IRequestHandler<AssignTechnicianCommand, TicketResponse>
 {
     private readonly IRepairTicketRepository _ticketRepository;
-    private readonly IUserRepository _userRepository;
+    private readonly IUserLookupContract _userLookup;
     private readonly IRepairStatusRepository _statusRepository;
     private readonly ICurrentUserService _currentUser;
     private readonly INotificationService _notificationService;
@@ -20,14 +21,14 @@ public class AssignTechnicianCommandHandler : IRequestHandler<AssignTechnicianCo
 
     public AssignTechnicianCommandHandler(
         IRepairTicketRepository ticketRepository,
-        IUserRepository userRepository,
+        IUserLookupContract userLookup,
         IRepairStatusRepository statusRepository,
         ICurrentUserService currentUser,
         INotificationService notificationService,
         ILogger<AssignTechnicianCommandHandler> logger)
     {
         _ticketRepository = ticketRepository;
-        _userRepository = userRepository;
+        _userLookup = userLookup;
         _statusRepository = statusRepository;
         _currentUser = currentUser;
         _notificationService = notificationService;
@@ -41,11 +42,11 @@ public class AssignTechnicianCommandHandler : IRequestHandler<AssignTechnicianCo
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
 
         // 1. Technician tồn tại
-        var technician = await _userRepository.GetByIdAsync(request.TechnicianId)
+        var technician = await _userLookup.GetByIdAsync(request.TechnicianId, cancellationToken)
             ?? throw new NotFoundException("Kỹ thuật viên", request.TechnicianId);
 
         // 2. User thực sự có Role Technician — KHÔNG cho gán nhầm 1 Receptionist/Admin vào làm kỹ thuật viên
-        if (technician.Role?.Name != Roles.Technician)
+        if (technician.RoleName != Roles.Technician)
             throw new DomainException(
                 $"User '{technician.FullName}' không có vai trò Technician, không thể phân công sửa chữa.");
 

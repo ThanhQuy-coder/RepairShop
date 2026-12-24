@@ -1,5 +1,5 @@
 using RepairShop.Domain.Modules.Content.Entities;
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

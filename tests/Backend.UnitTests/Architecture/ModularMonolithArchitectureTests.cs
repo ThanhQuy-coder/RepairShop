@@ -44,7 +44,8 @@ public sealed class ModularMonolithArchitectureTests
     {
         "Content",
         "Catalog",
-        "Diagnostics"
+        "Diagnostics",
+        "Identity"
     };
 
     /// <summary>

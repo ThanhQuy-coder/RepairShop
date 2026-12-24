@@ -14,6 +14,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Backend.Infrastructure" />
     <InternalsVisibleTo Include="Backend.UnitTests" />
+    <InternalsVisibleTo Include="Backend.IntegrationTests" />
     <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
   </ItemGroup>
 

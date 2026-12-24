@@ -1,8 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RepairShop.Domain.Modules.Billing;
 using RepairShop.Domain.Modules.Billing.Enums;
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Quotes;
 
 namespace RepairShop.Infrastructure.Persistence.Configurations;

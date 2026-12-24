@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using RepairShop.Domain.Modules.Tickets;
 
@@ -15,7 +15,7 @@ public class TicketImageConfiguration : IEntityTypeConfiguration<TicketImage>
         builder.Property(i => i.Caption).HasMaxLength(255);
         builder.Property(i => i.UploadedAt).HasDefaultValueSql("now()");
 
-        builder.HasOne<RepairShop.Domain.Modules.Identity.User>()
+        builder.HasOne<RepairShop.Domain.Modules.Identity.Entities.User>()
             .WithMany()
             .HasForeignKey(i => i.UploadedByUserId)
             .OnDelete(DeleteBehavior.Restrict);

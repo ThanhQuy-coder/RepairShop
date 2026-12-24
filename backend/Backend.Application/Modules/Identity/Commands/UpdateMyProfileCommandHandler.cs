@@ -1,11 +1,12 @@
+using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Identity.DTOs;
-using MediatR;
+using RepairShop.Application.Modules.Identity.Persistence;
 
 namespace RepairShop.Application.Modules.Identity.Commands;
 
-public class UpdateMyProfileCommandHandler : IRequestHandler<UpdateMyProfileCommand, UserProfileResponse>
+internal sealed class UpdateMyProfileCommandHandler : IRequestHandler<UpdateMyProfileCommand, UserProfileResponse>
 {
     private readonly IUserRepository _userRepository;
     private readonly ICurrentUserService _currentUserService;

@@ -1,9 +1,14 @@
 using RepairShop.Shared.Authorization;
+using MediatR;
 using Moq;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Billing.Commands;
 using RepairShop.Application.Modules.Identity.Commands;
+using RepairShop.Application.Modules.Identity.Contracts.Events;
+using RepairShop.Application.Modules.Identity.Exceptions;
+using RepairShop.Application.Modules.Identity.Persistence;
+using RepairShop.Application.Modules.Identity.Services;
 using RepairShop.Application.Modules.Inspections;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
@@ -11,7 +16,7 @@ using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Billing;
 using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Customers;
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inspections;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;
@@ -94,40 +99,42 @@ public class CoreModuleHandlersTests
         var roleRepo = new Mock<IRoleRepository>();
         var hasher = new Mock<IPasswordHasher>();
         var jwt = new Mock<IJwtTokenGenerator>();
-        var custRepo = new Mock<ICustomerRepository>();
+        var publisher = new Mock<IPublisher>();
 
         var existing = new User("Exist", "dup@test.com", "hash", 4, "0901112223");
         userRepo.Setup(r => r.GetByEmailAsync("dup@test.com")).ReturnsAsync(existing);
 
-        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, custRepo.Object);
+        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, publisher.Object);
         await Assert.ThrowsAsync<EmailAlreadyExistsException>(
             () => handler.Handle(new RegisterCommand("New", "dup@test.com", "Pass@123", "0901112223"), CancellationToken.None));
     }
 
     [Fact]
-    public async Task Register_WhenMatchingWalkInCustomerByPhone_ShouldAutoLinkCustomerAndReturnToken()
+    public async Task Register_WhenMatchingWalkInCustomerByPhone_ShouldPublishUserRegisteredEventAndReturnToken()
     {
         var userRepo = new Mock<IUserRepository>();
         var roleRepo = new Mock<IRoleRepository>();
         var hasher = new Mock<IPasswordHasher>();
         var jwt = new Mock<IJwtTokenGenerator>();
-        var custRepo = new Mock<ICustomerRepository>();
+        var publisher = new Mock<IPublisher>();
 
         var role = new Role(4, Roles.Customer, "Khách hàng");
-        var walkInCustomer = new Customer("Khach WalkIn", "0909998887", null, null, null);
 
         userRepo.Setup(r => r.GetByEmailAsync("new@test.com")).ReturnsAsync((User?)null);
         roleRepo.Setup(r => r.GetByNameAsync(Roles.Customer)).ReturnsAsync(role);
         hasher.Setup(h => h.Hash("Pass@123")).Returns("hashed-pw");
-        custRepo.Setup(c => c.GetByPhoneAsync("0909998887")).ReturnsAsync(walkInCustomer);
         jwt.Setup(j => j.GenerateAccessToken(It.IsAny<User>(), Roles.Customer, "0909998887")).Returns("new-jwt");
 
-        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, custRepo.Object);
+        var handler = new RegisterCommandHandler(userRepo.Object, roleRepo.Object, hasher.Object, jwt.Object, publisher.Object);
         var res = await handler.Handle(new RegisterCommand("Khach WalkIn", "new@test.com", "Pass@123", "0909998887"), CancellationToken.None);
 
         Assert.Equal("new-jwt", res.AccessToken);
-        Assert.Equal(res.userId, walkInCustomer.UserId);
-        custRepo.Verify(c => c.Update(walkInCustomer), Times.Once);
+        publisher.Verify(p => p.Publish(
+            It.Is<UserRegisteredIntegrationEvent>(e =>
+                e.UserId == res.userId &&
+                e.Email == "new@test.com" &&
+                e.Phone == "0909998887"),
+            It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

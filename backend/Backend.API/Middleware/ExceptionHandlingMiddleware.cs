@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RepairShop.Application.Common.Exceptions;
+using RepairShop.Application.Modules.Identity.Exceptions;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Shared.Models;
 

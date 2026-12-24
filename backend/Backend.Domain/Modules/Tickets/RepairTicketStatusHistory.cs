@@ -1,4 +1,4 @@
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 
 namespace RepairShop.Domain.Modules.Tickets;
 

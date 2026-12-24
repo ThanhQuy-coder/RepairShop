@@ -24,7 +24,7 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         // FK: Customer -> User (0..1), optional
         builder.HasOne(c => c.User)
-            .WithOne(u => u.Customer)
+            .WithOne()
             .HasForeignKey<Customer>(c => c.UserId)
             .OnDelete(DeleteBehavior.SetNull); // User bị xoá -> Customer vẫn giữ, chỉ gỡ liên kết
 

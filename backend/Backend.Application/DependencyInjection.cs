@@ -1,10 +1,10 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using RepairShop.Application.Modules.Appointments.Services;
 using RepairShop.Application.Common.Behaviors;
 using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Auth;
 
 namespace RepairShop.Application;
 

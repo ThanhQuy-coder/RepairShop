@@ -9,6 +9,7 @@ using RepairShop.Infrastructure;
 using RepairShop.Infrastructure.Modules.Catalog;
 using RepairShop.Infrastructure.Modules.Content;
 using RepairShop.Infrastructure.Modules.Diagnostics;
+using RepairShop.Infrastructure.Modules.Identity;
 using Serilog;
 using RepairShop.Infrastructure.Persistence.Seeders;
 
@@ -27,6 +28,7 @@ try
 
     builder.Services.AddApplicationBuildingBlocks();
     builder.Services.AddSharedInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
+    builder.Services.AddIdentityModule();
     builder.Services.AddContentModule();
     builder.Services.AddCatalogModule();
     builder.Services.AddDiagnosticsModule();

@@ -29,12 +29,7 @@ public static class DependencyInjection
             services.AddSharedInfrastructure(configuration, isDevelopment);
         }
 
-        // Identity (sẽ tách sang IdentityModule ở MIG-03)
-        services.AddScoped<IPasswordHasher, PasswordHasher>();
-        services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
-        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-        services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IRoleRepository, RoleRepository>();
+        // Identity đã tách sang IdentityModule (MIG-03).
 
         // Content, Catalog, Diagnostics đã tách sang ContentModule / CatalogModule / DiagnosticsModule (MIG-02).
         // Adapter tạm thời cung cấp điểm đánh giá cho IServiceRatingLookup (chuyển sang ReviewsModule ở MIG-07).

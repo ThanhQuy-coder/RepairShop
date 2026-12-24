@@ -4,7 +4,7 @@ using RepairShop.Domain.Modules.Billing;
 using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Customers;
 using RepairShop.Domain.Modules.Devices;
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 using RepairShop.Domain.Modules.Inventory;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Tickets.Enums;

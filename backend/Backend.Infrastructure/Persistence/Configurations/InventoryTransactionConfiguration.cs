@@ -1,7 +1,7 @@
 using RepairShop.Domain.Modules.Inventory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using RepairShop.Domain.Modules.Identity;
+using RepairShop.Domain.Modules.Identity.Entities;
 
 namespace RepairShop.Infrastructure.Persistence.Configurations;
 
