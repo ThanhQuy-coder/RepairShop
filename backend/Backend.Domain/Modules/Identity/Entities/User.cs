@@ -44,12 +44,6 @@ public class User : BaseEntity
         MarkUpdated();
     }
 
-    public void ChangePassword(string newPasswordHash)
-    {
-        PasswordHash = newPasswordHash;
-        MarkUpdated();
-    }
-
     public void ChangeRole(int roleId)
     {
         if (roleId <= 0)

@@ -62,9 +62,6 @@ internal sealed class RepairTicketRepository(ITicketsDbContext context) : IRepai
             .AsNoTracking()
             .OrderByDescending(t => t.ReceivedAt);
 
-    public Task<bool> TicketCodeExistsAsync(string ticketCode) =>
-        context.RepairTickets.AnyAsync(t => t.TicketCode == ticketCode);
-
     public async Task AddAsync(RepairTicket ticket)
         => await context.RepairTickets.AddAsync(ticket);
 

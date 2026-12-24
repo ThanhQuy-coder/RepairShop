@@ -49,10 +49,6 @@ public interface ITicketWorkflowContract
         Guid ticketId, Guid changedByUserId, string? note = null,
         CancellationToken cancellationToken = default);
 
-    Task RejectQuoteAsync(
-        Guid ticketId, Guid changedByUserId, string reason,
-        CancellationToken cancellationToken = default);
-
     Task<TicketWarrantyContextDto?> GetWarrantyContextAsync(
         Guid ticketId, CancellationToken cancellationToken = default);
 

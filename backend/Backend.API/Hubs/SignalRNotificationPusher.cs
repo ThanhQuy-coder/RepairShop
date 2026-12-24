@@ -11,7 +11,4 @@ public class SignalRNotificationPusher : INotificationPusher
 
     public Task PushToUserAsync(Guid userId, object payload) =>
         _hubContext.Clients.Group(NotificationHub.GroupNameForUser(userId)).SendAsync("ReceiveNotification", payload);
-
-    public Task PushToRoleAsync(string role, object payload) =>
-        _hubContext.Clients.Group(NotificationHub.GroupNameForRole(role)).SendAsync("ReceiveNotification", payload);
 }

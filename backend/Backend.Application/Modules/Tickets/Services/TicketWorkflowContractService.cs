@@ -73,17 +73,6 @@ internal sealed class TicketWorkflowContractService(
         await ticketRepository.SaveChangesAsync();
     }
 
-    public async Task RejectQuoteAsync(
-        Guid ticketId, Guid changedByUserId, string reason, CancellationToken cancellationToken = default)
-    {
-        var ticket = await ticketRepository.GetByIdAsync(ticketId)
-            ?? throw new NotFoundException("Phiếu sửa chữa", ticketId);
-        var closed = await statusRepository.GetByCodeAsync(RepairStatusCodes.ClosedRejected);
-        ticket.RejectQuote(closed, changedByUserId, reason);
-        ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
-        await ticketRepository.SaveChangesAsync();
-    }
-
     public async Task<TicketWarrantyContextDto?> GetWarrantyContextAsync(
         Guid ticketId, CancellationToken cancellationToken = default)
     {

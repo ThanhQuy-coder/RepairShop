@@ -10,7 +10,6 @@ internal interface IRepairTicketRepository
     Task<List<RepairTicket>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
     Task<List<RepairTicket>> GetByCustomerForHistoryAsync(Guid customerId);
     Task<List<RepairTicket>> GetByDeviceForHistoryAsync(Guid deviceId);
-    Task<bool> TicketCodeExistsAsync(string ticketCode);
     Task AddAsync(RepairTicket ticket);
 
     void TrackNewImage(TicketImage image);

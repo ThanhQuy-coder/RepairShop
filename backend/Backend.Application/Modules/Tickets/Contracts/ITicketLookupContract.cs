@@ -25,9 +25,6 @@ public interface ITicketLookupContract
     Task<TicketAccessSummaryDto?> GetAccessSummaryAsync(
         Guid ticketId, CancellationToken cancellationToken = default);
 
-    Task<TicketAccessSummaryDto?> GetAccessSummaryByCodeAsync(
-        string ticketCode, CancellationToken cancellationToken = default);
-
     Task<IReadOnlyDictionary<Guid, TicketWarrantyDisplayDto>> GetWarrantyDisplayByTicketIdsAsync(
         IEnumerable<Guid> ticketIds, CancellationToken cancellationToken = default);
 

@@ -6,26 +6,3 @@ public enum InspectionType
     Appearance,
     RepairVerification
 }
-
-public enum FunctionalInspectionStatus
-{
-    Pass,
-    Fail,
-    NotApplicable,
-    NotTested
-}
-
-public enum AppearanceInspectionStatus
-{
-    Normal,
-    Damaged,
-    Unknown
-}
-
-public enum RepairVerificationStatus
-{
-    Fixed,
-    PartiallyFixed,
-    NotFixed,
-    UnableToVerify
-}

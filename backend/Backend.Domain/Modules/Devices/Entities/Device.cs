@@ -50,10 +50,4 @@ public class Device : BaseEntity
         }
         MarkUpdated();
     }
-
-    public void LinkModel(Guid? deviceModelId)
-    {
-        DeviceModelId = deviceModelId;
-        MarkUpdated();
-    }
 }

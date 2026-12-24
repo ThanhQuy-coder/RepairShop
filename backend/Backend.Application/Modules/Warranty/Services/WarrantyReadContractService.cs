@@ -11,9 +11,6 @@ internal sealed class WarrantyReadContractService(
     ITicketLookupContract ticketLookup)
     : IWarrantyReadContract
 {
-    public Task<bool> ExistsForTicketAsync(Guid ticketId, CancellationToken cancellationToken = default) =>
-        warrantyRepository.ExistsByTicketIdAsync(ticketId, cancellationToken);
-
     public async Task<List<WarrantySummaryDto>> GetByCustomerIdAsync(
         Guid customerId, CancellationToken cancellationToken = default)
     {

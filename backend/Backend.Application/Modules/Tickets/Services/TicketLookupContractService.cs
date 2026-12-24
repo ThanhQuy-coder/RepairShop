@@ -27,21 +27,6 @@ internal sealed class TicketLookupContractService(
             device?.DeviceType ?? DeviceType.Phone);
     }
 
-    public async Task<TicketAccessSummaryDto?> GetAccessSummaryByCodeAsync(
-        string ticketCode, CancellationToken cancellationToken = default)
-    {
-        var ticket = await ticketRepository.GetByTicketCodeAsync(ticketCode, cancellationToken);
-        if (ticket is null) return null;
-
-        var customer = await customerLookup.GetByIdAsync(ticket.CustomerId, cancellationToken);
-        var device = await deviceLookup.GetByIdAsync(ticket.DeviceId, cancellationToken);
-
-        return new TicketAccessSummaryDto(
-            ticket.Id, ticket.TicketCode, ticket.Status.Code,
-            ticket.CustomerId, customer?.UserId, ticket.TechnicianId,
-            device?.DeviceType ?? DeviceType.Phone);
-    }
-
     public async Task<IReadOnlyDictionary<Guid, TicketWarrantyDisplayDto>> GetWarrantyDisplayByTicketIdsAsync(
         IEnumerable<Guid> ticketIds, CancellationToken cancellationToken = default)
     {

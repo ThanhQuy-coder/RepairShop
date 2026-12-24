@@ -31,7 +31,6 @@ public sealed record WarrantyPackageSummaryDto(
 
 public interface IWarrantyReadContract
 {
-    Task<bool> ExistsForTicketAsync(Guid ticketId, CancellationToken cancellationToken = default);
     Task<List<WarrantySummaryDto>> GetByCustomerIdAsync(
         Guid customerId, CancellationToken cancellationToken = default);
     Task<PublicWarrantyInfoDto?> GetByWarrantyCodeForPublicAsync(

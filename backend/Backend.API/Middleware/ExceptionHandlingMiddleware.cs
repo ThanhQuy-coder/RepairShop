@@ -6,7 +6,6 @@ using RepairShop.Application.Modules.Identity.Exceptions;
 using RepairShop.Application.Modules.Tickets.Exceptions;
 using RepairShop.Domain.Common.Exceptions;
 using RepairShop.Domain.Modules.Inventory.Exceptions;
-using RepairShop.Domain.Modules.Tickets.Exceptions;
 using RepairShop.Shared.Models;
 
 namespace RepairShop.API.Middleware;
@@ -87,14 +86,6 @@ public class ExceptionHandlingMiddleware
             InvalidCredentialsException credEx => (
                 HttpStatusCode.Unauthorized,
                 new ApiErrorResponse { Message = credEx.Message }),
-
-            InvalidTicketTransitionException transitionEx => (
-                HttpStatusCode.Conflict,
-                new ApiErrorResponse { Message = transitionEx.Message }),
-
-            InvalidTicketOperationException operationEx => (
-                HttpStatusCode.Conflict,
-                new ApiErrorResponse { Message = operationEx.Message }),
 
             DbUpdateConcurrencyException => (
                 HttpStatusCode.Conflict,
