@@ -1,11 +1,12 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.Contracts;
-using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Modules.Tickets.Authorization;
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts.Events;
 using RepairShop.Application.Modules.Tickets.Contracts.Ports;
 using RepairShop.Application.Modules.Tickets.Persistence;
 using RepairShop.Domain.Common;
@@ -17,7 +18,7 @@ internal sealed class PassQualityCheckCommandHandler(
     IRepairStatusRepository statusRepository,
     ICurrentUserService currentUser,
     ICustomerLookupContract customerRepository,
-    INotificationService notificationService,
+    IPostCommitEventBuffer postCommitEvents,
     ILogger<PassQualityCheckCommandHandler> logger,
     ITicketInspectionGate inspectionGate)
     : IRequestHandler<PassQualityCheckCommand, TicketResponse>
@@ -43,13 +44,12 @@ internal sealed class PassQualityCheckCommandHandler(
 
         ticket.PassQualityCheck(readyStatus, userId, "QA đạt — thiết bị sẵn sàng bàn giao");
 
+        var customerUserId = await customerRepository.GetUserIdByCustomerIdAsync(ticket.CustomerId, cancellationToken);
+        if (customerUserId is Guid recipientId)
+            postCommitEvents.Enqueue(new TicketReadyForPickupNotificationEvent(ticket.Id, ticket.TicketCode, recipientId));
+
         ticketRepository.TrackNewStatusHistory(ticket.StatusHistories.Last());
         await ticketRepository.SaveChangesAsync();
-
-        await TicketNotificationHelper.NotifyCustomerIfLinkedAsync(
-            customerRepository, notificationService, ticket.CustomerId,
-            NotificationTypes.TicketReadyForPickup, "Thiết bị đã sẵn sàng bàn giao",
-            $"Phiếu {ticket.TicketCode} đã kiểm thử xong, mời bạn đến cửa hàng nhận máy.", ticket.Id);
 
         logger.LogInformation("Ticket {TicketCode} QA ĐẠT, chuyển READY_FOR_PICKUP", ticket.TicketCode);
 

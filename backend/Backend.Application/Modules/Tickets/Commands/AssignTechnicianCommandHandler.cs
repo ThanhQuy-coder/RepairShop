@@ -1,10 +1,11 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Identity.Contracts;
-using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts.Events;
 using RepairShop.Application.Modules.Tickets.Persistence;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
@@ -17,7 +18,7 @@ internal sealed class AssignTechnicianCommandHandler(
     IUserLookupContract userLookup,
     IRepairStatusRepository statusRepository,
     ICurrentUserService currentUser,
-    INotificationService notificationService,
+    IPostCommitEventBuffer postCommitEvents,
     ILogger<AssignTechnicianCommandHandler> logger)
     : IRequestHandler<AssignTechnicianCommand, TicketResponse>
 {
@@ -46,11 +47,8 @@ internal sealed class AssignTechnicianCommandHandler(
         var newHistory = ticket.StatusHistories.Last();
         ticketRepository.TrackNewStatusHistory(newHistory);
 
+        postCommitEvents.Enqueue(new TicketAssignedNotificationEvent(ticket.Id, ticket.TicketCode, technician.Id));
         await ticketRepository.SaveChangesAsync();
-
-        await notificationService.CreateAsync(
-            technician.Id, NotificationTypes.TicketAssigned, "Bạn được phân công phiếu mới",
-            $"Phiếu {ticket.TicketCode} vừa được phân công cho bạn.", "Ticket", ticket.Id);
 
         logger.LogInformation("Gán Technician {TechnicianId} cho Ticket {TicketCode}",
             technician.Id, ticket.TicketCode);

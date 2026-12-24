@@ -1,9 +1,10 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Customers.Contracts;
-using RepairShop.Application.Modules.Notifications.Contracts;
+using RepairShop.Application.Modules.Quotes.Contracts.Events;
 using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Application.Modules.Quotes.Persistence;
 using RepairShop.Application.Modules.Tickets.Contracts;
@@ -16,7 +17,7 @@ internal sealed class ApproveQuoteCommandHandler(
     ITicketWorkflowContract ticketWorkflow,
     ICurrentUserService currentUser,
     IUnitOfWork unitOfWork,
-    INotificationService notificationService,
+    IPostCommitEventBuffer postCommitEvents,
     ILogger<ApproveQuoteCommandHandler> logger)
     : IRequestHandler<ApproveQuoteCommand, QuoteResponse>
 {
@@ -37,23 +38,16 @@ internal sealed class ApproveQuoteCommandHandler(
         await unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             quote.Approve();
+
+            if (ticket.TechnicianId is Guid techId)
+                postCommitEvents.Enqueue(new QuoteApprovedNotificationEvent(ticket.TicketId, ticket.TicketCode, techId));
+
             await quoteRepository.SaveChangesAsync();
             await ticketWorkflow.ApproveQuoteAsync(ticket.TicketId, userId, null, cancellationToken);
         }, cancellationToken);
 
         logger.LogInformation("Quote {QuoteId} được duyệt, Ticket {TicketCode} chuyển IN_REPAIR",
             quote.Id, ticket.TicketCode);
-
-        if (ticket.TechnicianId is not null)
-        {
-            await notificationService.CreateAsync(
-                ticket.TechnicianId.Value,
-                NotificationTypes.QuoteApproved,
-                "Khách hàng đã chấp nhận báo giá",
-                $"Phiếu {ticket.TicketCode} đã được khách hàng chấp nhận, bạn có thể bắt đầu sửa chữa.",
-                "Ticket",
-                ticket.TicketId);
-        }
 
         return QuoteMapper.ToResponse(quote);
     }

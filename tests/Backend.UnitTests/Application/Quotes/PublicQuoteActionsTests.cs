@@ -1,12 +1,13 @@
 using System.Reflection;
 using Microsoft.Extensions.Logging;
 using Moq;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Devices.Contracts;
 using RepairShop.Application.Modules.Devices.Contracts.DTOs;
-using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Modules.Quotes.Commands;
+using RepairShop.Application.Modules.Quotes.Contracts.Events;
 using RepairShop.Application.Modules.Quotes.Persistence;
 using RepairShop.Application.Modules.Quotes.Validators;
 using RepairShop.Application.Modules.Tickets.Contracts;
@@ -175,13 +176,13 @@ public class PublicQuoteActionsTests
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.SetupGet(c => c.UserId).Returns((Guid?)null);
 
-        var notification = new Mock<INotificationService>();
+        var postCommitEvents = new PostCommitEventBuffer();
         var handler = new PublicApproveQuoteCommandHandler(
             workflow.Object,
             quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
-            notification.Object,
+            postCommitEvents,
             new Mock<ILogger<PublicApproveQuoteCommandHandler>>().Object);
 
         var result = await handler.Handle(
@@ -192,15 +193,10 @@ public class PublicQuoteActionsTests
         Assert.Equal(QuoteStatus.Approved, quote.Status);
         quoteRepo.Verify(r => r.SaveChangesAsync(), Times.Once);
         workflow.Verify(w => w.ApproveQuoteAsync(ticket.Id, ticket.ReceptionistId, It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Once);
-        notification.Verify(
-            n => n.CreateAsync(
-                techId,
-                NotificationTypes.QuoteApproved,
-                It.IsAny<string>(),
-                It.IsAny<string>(),
-                "Ticket",
-                ticket.Id),
-            Times.Once);
+        var evt = Assert.Single(postCommitEvents.Drain());
+        var approvedEvt = Assert.IsType<QuoteApprovedNotificationEvent>(evt);
+        Assert.Equal(techId, approvedEvt.TechnicianUserId);
+        Assert.Equal(ticket.Id, approvedEvt.TicketId);
     }
 
     [Fact]
@@ -223,7 +219,7 @@ public class PublicQuoteActionsTests
             quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
-            new Mock<INotificationService>().Object,
+            new PostCommitEventBuffer(),
             new Mock<ILogger<PublicApproveQuoteCommandHandler>>().Object);
 
         await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(
@@ -251,7 +247,7 @@ public class PublicQuoteActionsTests
             quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
-            new Mock<INotificationService>().Object,
+            new PostCommitEventBuffer(),
             new Mock<ILogger<PublicApproveQuoteCommandHandler>>().Object);
 
         await Assert.ThrowsAsync<ForbiddenException>(() => handler.Handle(
@@ -282,7 +278,7 @@ public class PublicQuoteActionsTests
             quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
-            new Mock<INotificationService>().Object,
+            new PostCommitEventBuffer(),
             new Mock<ILogger<PublicApproveQuoteCommandHandler>>().Object);
 
         var result = await handler.Handle(
@@ -315,7 +311,7 @@ public class PublicQuoteActionsTests
             quoteRepo.Object,
             currentUser.Object,
             CreateImmediateUnitOfWorkMock().Object,
-            new Mock<INotificationService>().Object,
+            new PostCommitEventBuffer(),
             new Mock<ILogger<PublicApproveQuoteCommandHandler>>().Object);
 
         await Assert.ThrowsAsync<DomainException>(() => handler.Handle(

@@ -1,13 +1,14 @@
 using MediatR;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Catalog.Contracts;
 using RepairShop.Application.Modules.Devices.Contracts;
 using RepairShop.Application.Modules.Diagnostics.Contracts;
 using RepairShop.Application.Modules.Inventory.Contracts;
-using RepairShop.Application.Modules.Notifications.Contracts;
 using RepairShop.Application.Modules.Tickets.Authorization;
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
+using RepairShop.Application.Modules.Tickets.Contracts.Events;
 using RepairShop.Application.Modules.Tickets.Persistence;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
@@ -35,7 +36,7 @@ internal sealed class SubmitDiagnosisCommandHandler(
     IDiagnosisSymptomContract symptomContract,
     IInventoryReadContract inventoryRead,
     IServiceCatalogContract serviceCatalog,
-    INotificationService notificationService)
+    IPostCommitEventBuffer postCommitEvents)
     : IRequestHandler<SubmitDiagnosisCommand, TicketResponse>
 {
     public async Task<TicketResponse> Handle(SubmitDiagnosisCommand request, CancellationToken cancellationToken)
@@ -65,15 +66,9 @@ internal sealed class SubmitDiagnosisCommandHandler(
         if (!string.IsNullOrWhiteSpace(request.TechnicalNote))
             ticket.AddNote(request.TechnicalNote);
 
+        postCommitEvents.Enqueue(new TicketDiagnosisSubmittedNotificationEvent(
+            ticket.Id, ticket.TicketCode, ticket.ReceptionistId));
         await ticketRepository.SaveChangesAsync();
-
-        await notificationService.CreateAsync(
-            ticket.ReceptionistId,
-            NotificationTypes.DiagnosisCompleted,
-            "Kỹ thuật viên đã hoàn tất chẩn đoán",
-            $"Phiếu {ticket.TicketCode} đã có kết quả chẩn đoán, vui lòng kiểm tra và lập báo giá.",
-            "Ticket",
-            ticket.Id);
 
         return TicketMapper.ToResponse(ticket, device: device);
     }

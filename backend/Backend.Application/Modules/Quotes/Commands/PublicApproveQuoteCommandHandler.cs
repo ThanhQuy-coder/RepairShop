@@ -1,8 +1,9 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
-using RepairShop.Application.Modules.Notifications.Contracts;
+using RepairShop.Application.Modules.Quotes.Contracts.Events;
 using RepairShop.Application.Modules.Quotes.Persistence;
 using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Application.Modules.Tickets.Contracts.DTOs;
@@ -14,7 +15,7 @@ internal sealed class PublicApproveQuoteCommandHandler(
     IQuoteRepository quoteRepository,
     ICurrentUserService currentUser,
     IUnitOfWork unitOfWork,
-    INotificationService notificationService,
+    IPostCommitEventBuffer postCommitEvents,
     ILogger<PublicApproveQuoteCommandHandler> logger)
     : IRequestHandler<PublicApproveQuoteCommand, PublicQuoteDto>
 {
@@ -49,6 +50,10 @@ internal sealed class PublicApproveQuoteCommandHandler(
         await unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             quote.Approve();
+
+            if (ticket.TechnicianId is Guid techId)
+                postCommitEvents.Enqueue(new QuoteApprovedNotificationEvent(ticket.TicketId, ticket.TicketCode, techId));
+
             await quoteRepository.SaveChangesAsync();
             await ticketWorkflow.ApproveQuoteAsync(ticket.TicketId, actorUserId, note, cancellationToken);
         }, cancellationToken);
@@ -56,17 +61,6 @@ internal sealed class PublicApproveQuoteCommandHandler(
         logger.LogInformation(
             "Public tracking approve Quote {QuoteId} cho Ticket {TicketCode}, chuyển IN_REPAIR",
             quote.Id, ticket.TicketCode);
-
-        if (ticket.TechnicianId is not null)
-        {
-            await notificationService.CreateAsync(
-                ticket.TechnicianId.Value,
-                NotificationTypes.QuoteApproved,
-                "Khách hàng đã chấp nhận báo giá",
-                $"Phiếu {ticket.TicketCode} đã được khách hàng chấp nhận, bạn có thể bắt đầu sửa chữa.",
-                "Ticket",
-                ticket.TicketId);
-        }
 
         return PublicQuoteActionHelper.ToPublicDto(quote);
     }

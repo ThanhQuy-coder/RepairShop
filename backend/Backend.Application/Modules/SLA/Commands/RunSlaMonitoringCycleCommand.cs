@@ -1,9 +1,9 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
-using RepairShop.Application.Modules.Notifications.Contracts;
+using RepairShop.Application.Common.Events;
+using RepairShop.Application.Modules.SLA.Contracts.Events;
 using RepairShop.Application.Modules.SLA.Persistence;
 using RepairShop.Application.Modules.Tickets.Contracts;
-using RepairShop.Shared.Authorization;
 
 namespace RepairShop.Application.Modules.SLA.Commands;
 
@@ -12,7 +12,7 @@ public sealed record RunSlaMonitoringCycleCommand(double DueSoonThresholdPercent
 internal sealed class RunSlaMonitoringCycleCommandHandler(
     ITicketSlaRepository ticketSlaRepository,
     ITicketSlaInfoContract ticketSlaInfoContract,
-    INotificationService notifications,
+    IPostCommitEventBuffer postCommitEvents,
     ILogger<RunSlaMonitoringCycleCommandHandler> logger)
     : IRequestHandler<RunSlaMonitoringCycleCommand, int>
 {
@@ -41,16 +41,8 @@ internal sealed class RunSlaMonitoringCycleCommandHandler(
                 if (!ticketInfos.TryGetValue(record.RepairTicketId, out var ticket))
                     continue;
 
-                const string type = "SLA_OVERDUE";
-                var title = $"Phiếu {ticket.TicketCode} đã quá hạn SLA";
-                var message = $"Phiếu sửa chữa {ticket.TicketCode} đã vượt thời hạn xử lý SLA.";
-                await notifications.CreateForRoleAsync(
-                    Roles.Admin, type, title, message, "RepairTicket", ticket.TicketId);
-                await notifications.CreateForRoleAsync(
-                    Roles.Receptionist, type, title, message, "RepairTicket", ticket.TicketId);
-                if (ticket.TechnicianId is Guid technicianId)
-                    await notifications.CreateAsync(
-                        technicianId, type, title, message, "RepairTicket", ticket.TicketId);
+                postCommitEvents.Enqueue(new SlaOverdueNotificationEvent(
+                    ticket.TicketId, ticket.TicketCode, ticket.TechnicianId));
             }
             catch (Exception ex)
             {

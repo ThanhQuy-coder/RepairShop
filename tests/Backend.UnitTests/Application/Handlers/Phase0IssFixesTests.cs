@@ -1,4 +1,4 @@
-using RepairShop.Application.Modules.Notifications.Contracts;
+using RepairShop.Application.Common.Events;
 using RepairShop.Shared.Authorization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -127,7 +127,7 @@ public class Phase0IssFixesTests
         var customerRepo = new Mock<ICustomerLookupContract>();
         var serviceCatalog = new Mock<IServiceCatalogContract>();
         var inventoryRead = new Mock<IInventoryReadContract>();
-        var notificationService = new Mock<INotificationService>();
+        var postCommitEvents = new PostCommitEventBuffer();
         var uow = new Mock<IUnitOfWork>();
         uow.Setup(u => u.ExecuteInTransactionAsync(It.IsAny<Func<Task>>(), It.IsAny<CancellationToken>()))
             .Returns<Func<Task>, CancellationToken>((op, _) => op());
@@ -147,7 +147,7 @@ public class Phase0IssFixesTests
             customerRepo.Object,
             serviceCatalog.Object,
             inventoryRead.Object,
-            notificationService.Object,
+            postCommitEvents,
             uow.Object,
             logger.Object);
 

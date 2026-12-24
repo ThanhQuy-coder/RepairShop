@@ -1,6 +1,7 @@
 using FluentValidation.Results;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using RepairShop.Application.Common.Events;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Catalog.Contracts;
@@ -8,7 +9,7 @@ using RepairShop.Application.Modules.Catalog.Contracts.DTOs;
 using RepairShop.Application.Modules.Customers.Contracts;
 using RepairShop.Application.Modules.Inventory.Contracts;
 using RepairShop.Application.Modules.Inventory.Contracts.DTOs;
-using RepairShop.Application.Modules.Notifications.Contracts;
+using RepairShop.Application.Modules.Quotes.Contracts.Events;
 using RepairShop.Application.Modules.Quotes.DTOs;
 using RepairShop.Application.Modules.Quotes.Persistence;
 using RepairShop.Application.Modules.Tickets.Contracts;
@@ -24,7 +25,7 @@ internal sealed class CreateQuoteCommandHandler(
     ICustomerLookupContract customerLookup,
     IServiceCatalogContract serviceCatalog,
     IInventoryReadContract inventoryRead,
-    INotificationService notificationService,
+    IPostCommitEventBuffer postCommitEvents,
     IUnitOfWork unitOfWork,
     ILogger<CreateQuoteCommandHandler> logger)
     : IRequestHandler<CreateQuoteCommand, QuoteResponse>
@@ -107,27 +108,22 @@ internal sealed class CreateQuoteCommandHandler(
             }
         }
 
+        var customerUserId = ticket.CustomerUserId
+            ?? await customerLookup.GetUserIdByCustomerIdAsync(ticket.CustomerId, cancellationToken);
+
         await unitOfWork.ExecuteInTransactionAsync(async () =>
         {
             if (!isRequote)
                 await ticketWorkflow.SubmitQuoteAsync(ticket.TicketId, userId, null, cancellationToken);
 
             await quoteRepository.AddAsync(quote);
+
+            if (customerUserId is Guid recipientId)
+                postCommitEvents.Enqueue(new QuoteCreatedNotificationEvent(
+                    ticket.TicketId, ticket.TicketCode, recipientId, quote.TotalAmount));
+
             await quoteRepository.SaveChangesAsync();
         }, cancellationToken);
-
-        var customerUserId = ticket.CustomerUserId
-            ?? await customerLookup.GetUserIdByCustomerIdAsync(ticket.CustomerId, cancellationToken);
-        if (customerUserId is Guid recipientId)
-        {
-            await notificationService.CreateAsync(
-                recipientId,
-                NotificationTypes.QuoteCreated,
-                "Báo giá mới cần xác nhận",
-                $"Phiếu {ticket.TicketCode} đã có báo giá {quote.TotalAmount:N0}đ, vui lòng xem và phản hồi.",
-                "Ticket",
-                ticket.TicketId);
-        }
 
         logger.LogInformation("Tạo Quote {QuoteId} cho Ticket {TicketCode}, tổng tiền {TotalAmount}",
             quote.Id, ticket.TicketCode, quote.TotalAmount);

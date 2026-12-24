@@ -90,14 +90,14 @@ public sealed class ModularMonolithArchitectureTests
         ["Notifications"] = ["Identity"],
         ["Customers"] = ["Identity"],
         ["Devices"] = ["Customers"],
-        ["Tickets"] = ["Identity", "Catalog", "Diagnostics", "Inventory", "Customers", "Devices", "Notifications"],
+        ["Tickets"] = ["Identity", "Catalog", "Diagnostics", "Inventory", "Customers", "Devices"],
         ["Inspections"] = ["Tickets"],
-        ["Quotes"] = ["Catalog", "Inventory", "Customers", "Tickets", "Notifications"],
+        ["Quotes"] = ["Catalog", "Inventory", "Customers", "Tickets"],
         ["Billing"] = ["Tickets", "Quotes"],
-        ["Appointments"] = ["Customers", "Tickets", "Notifications"],
+        ["Appointments"] = ["Customers", "Tickets"],
         ["Warranty"] = ["Customers", "Tickets", "Appointments"],
         ["Reviews"] = ["Catalog", "Customers", "Tickets", "Quotes"],
-        ["SLA"] = ["Identity", "Customers", "Devices", "Tickets", "Notifications"],
+        ["SLA"] = ["Identity", "Customers", "Devices", "Tickets"],
         ["Reports"] = ["Identity", "Catalog", "Inventory", "Tickets", "Quotes", "Billing"],
         ["AIAdvisory"] = ["Catalog", "Inventory", "Customers", "Tickets", "Appointments", "Warranty"]
     };
@@ -240,6 +240,17 @@ public sealed class ModularMonolithArchitectureTests
                     (dep.Namespace.Contains($".Modules.{targetModule}.Contracts", StringComparison.Ordinal));
 
                 if (targetLayer == "Application" && isContractNamespace && allowedTargets.Contains(targetModule))
+                    continue;
+
+                // DEC-11 (MIG-10): Notifications được phép lắng nghe IIntegrationEvent tại *.Contracts.Events
+                // của các module nghiệp vụ (Tickets, Quotes, Appointments, SLA) mà không cần gọi service contract.
+                if (sourceModule == "Notifications" &&
+                    sourceLayer == "Application" &&
+                    targetLayer == "Application" &&
+                    targetModule is "Tickets" or "Quotes" or "Appointments" or "SLA" &&
+                    dep.Namespace is not null &&
+                    dep.Namespace.Contains($".Modules.{targetModule}.Contracts.Events", StringComparison.Ordinal) &&
+                    typeof(IIntegrationEvent).IsAssignableFrom(dep))
                     continue;
 
                 // DEC-13: 3 bộ truy vấn đa bảng chỉ đọc trong ReadOnlyDbContextWhitelist được phép
