@@ -12,7 +12,10 @@ using RepairShop.Application.Modules.AIAdvisory.Validators;
 using RepairShop.Application.Modules.Appointments.DTOs;
 using RepairShop.Application.Modules.Appointments.Queries;
 using RepairShop.Application.Modules.Billing.Commands;
+using RepairShop.Application.Modules.Billing.Persistence;
 using RepairShop.Application.Modules.Billing.Validators;
+using RepairShop.Application.Modules.Quotes.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts;
 using RepairShop.Application.Modules.Catalog.Contracts;
 using RepairShop.Application.Modules.Customers.Commands;
 using RepairShop.Application.Modules.Customers.Contracts;
@@ -189,12 +192,20 @@ public class Phase0IssFixesTests
         quote.Approve();
         ticket.AttachQuote(quote);
 
-        var ticketRepo = new Mock<IRepairTicketRepository>();
+        var ticketLookup = new Mock<ITicketLookupContract>();
+        var quoteLookup = new Mock<IQuoteLookupContract>();
+        var invoiceRepo = new Mock<IInvoiceRepository>();
         var currentUser = new Mock<ICurrentUserService>();
         currentUser.Setup(u => u.UserId).Returns(staffId);
-        ticketRepo.Setup(r => r.GetByIdAsync(ticket.Id)).ReturnsAsync(ticket);
+        ticketLookup.Setup(r => r.GetAccessSummaryAsync(ticket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TicketAccessSummaryDto(ticket.Id, ticket.TicketCode, RepairStatusCodes.ReadyForPickup, ticket.CustomerId, null, techId, DeviceType.Phone));
+        quoteLookup.Setup(q => q.GetApprovedByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ApprovedQuoteSummaryDto(quote.Id, quote.TotalAmount));
+        invoiceRepo.Setup(r => r.ExistsByTicketIdAsync(ticket.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
 
-        var handler = new CreateInvoiceCommandHandler(ticketRepo.Object, currentUser.Object);
+        var handler = new CreateInvoiceCommandHandler(
+            ticketLookup.Object, quoteLookup.Object, invoiceRepo.Object, currentUser.Object);
 
         await Assert.ThrowsAsync<DomainException>(
             () => handler.Handle(new CreateInvoiceCommand(ticket.Id, "InvalidMethod"), CancellationToken.None));

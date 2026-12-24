@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
+using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;
+using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Enums;
 using RepairShop.Domain.Modules.Tickets;
 
@@ -154,11 +156,11 @@ public class ReviewSampleSeeder : IDataSeeder
             ticket.StartQualityCheck(qaTesting, adminUser.Id, "Chuyển sang kiểm tra chất lượng QA");
             ticket.PassQualityCheck(readyForPickup, adminUser.Id, "Thiết bị đạt tiêu chuẩn chất lượng Fixora");
 
-            var invoice = ticket.CreateInvoice(PaymentMethod.Cash, quote.TotalAmount, adminUser.Id, quote.Id);
+            var invoice = new Invoice(ticket.Id, quote.Id, quote.TotalAmount, PaymentMethod.Cash, adminUser.Id);
             invoice.MarkAsPaid(DateTime.UtcNow.AddDays(-sample.DaysAgo));
-            ticket.Deliver(delivered, adminUser.Id, "Đã bàn giao thiết bị cho khách hàng");
+            ticket.Deliver(delivered, adminUser.Id, true, true, "Đã bàn giao thiết bị cho khách hàng");
 
-            var review = ticket.CreateReview(sample.Rating, sample.Comment);
+            var review = new Review(ticket.Id, ticket.CustomerId, sample.Rating, sample.Comment);
 
             await _context.RepairTickets.AddAsync(ticket, cancellationToken);
             await _context.Quotes.AddAsync(quote, cancellationToken);

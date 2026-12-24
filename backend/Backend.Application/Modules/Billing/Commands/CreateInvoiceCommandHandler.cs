@@ -2,43 +2,58 @@ using MediatR;
 using RepairShop.Application.Common.Exceptions;
 using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Billing.DTOs;
-using RepairShop.Domain.Common.Enums;
+using RepairShop.Application.Modules.Billing.Persistence;
+using RepairShop.Application.Modules.Quotes.Contracts;
+using RepairShop.Application.Modules.Tickets.Contracts;
+using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
+using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Billing.Enums;
 
 namespace RepairShop.Application.Modules.Billing.Commands;
 
-public class CreateInvoiceCommandHandler : IRequestHandler<CreateInvoiceCommand, InvoiceResponse>
+internal sealed class CreateInvoiceCommandHandler(
+    ITicketLookupContract ticketLookup,
+    IQuoteLookupContract quoteLookup,
+    IInvoiceRepository invoiceRepository,
+    ICurrentUserService currentUser)
+    : IRequestHandler<CreateInvoiceCommand, InvoiceResponse>
 {
-    private readonly IRepairTicketRepository _ticketRepository;
-    private readonly ICurrentUserService _currentUser;
-
-    public CreateInvoiceCommandHandler(IRepairTicketRepository ticketRepository, ICurrentUserService currentUser)
+    public async Task<InvoiceResponse> Handle(
+        CreateInvoiceCommand request, CancellationToken cancellationToken)
     {
-        _ticketRepository = ticketRepository;
-        _currentUser = currentUser;
-    }
-
-    public async Task<InvoiceResponse> Handle(CreateInvoiceCommand request, CancellationToken cancellationToken)
-    {
-        var ticket = await _ticketRepository.GetByIdAsync(request.TicketId)
+        var ticket = await ticketLookup.GetAccessSummaryAsync(request.TicketId, cancellationToken)
             ?? throw new NotFoundException("Phiếu sửa chữa", request.TicketId);
 
-        // Lấy tổng tiền từ Quote đã APPROVED — không cho Receptionist tự gõ tay số tiền tùy ý,
-        // tránh hóa đơn lệch khỏi báo giá khách đã đồng ý.
-        var approvedQuote = ticket.Quotes.FirstOrDefault(q => q.Status == QuoteStatus.Approved)
+        if (ticket.StatusCode != RepairStatusCodes.ReadyForPickup)
+            throw new DomainException("Chỉ xuất hóa đơn khi thiết bị đã sẵn sàng bàn giao (READY_FOR_PICKUP).");
+
+        if (await invoiceRepository.ExistsByTicketIdAsync(ticket.TicketId, cancellationToken))
+            throw new DomainException("Ticket này đã có hóa đơn.");
+
+        var approvedQuote = await quoteLookup.GetApprovedByTicketIdAsync(ticket.TicketId, cancellationToken)
             ?? throw new DomainException("Ticket chưa có báo giá được duyệt, không thể xuất hóa đơn.");
 
         if (!Enum.TryParse<PaymentMethod>(request.PaymentMethod, ignoreCase: true, out var paymentMethod))
             throw new DomainException($"Phương thức thanh toán '{request.PaymentMethod}' không hợp lệ.");
-        var userId = _currentUser.UserId!.Value;
 
-        var invoice = ticket.CreateInvoice(paymentMethod, approvedQuote.TotalAmount, userId, approvedQuote.Id);
-        _ticketRepository.TrackNewInvoice(invoice);
+        var userId = currentUser.UserId!.Value;
+        var invoice = new Invoice(
+            ticket.TicketId,
+            approvedQuote.QuoteId,
+            approvedQuote.TotalAmount,
+            paymentMethod,
+            userId);
 
-        await _ticketRepository.SaveChangesAsync();
+        await invoiceRepository.AddAsync(invoice, cancellationToken);
+        await invoiceRepository.SaveChangesAsync();
 
-        return new InvoiceResponse(invoice.Id, ticket.Id, invoice.TotalAmount,
-            invoice.PaymentMethod.ToString(), invoice.PaidAt, invoice.CreatedAt);
+        return new InvoiceResponse(
+            invoice.Id,
+            ticket.TicketId,
+            invoice.TotalAmount,
+            invoice.PaymentMethod.ToString(),
+            invoice.PaidAt,
+            invoice.CreatedAt);
     }
 }

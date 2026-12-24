@@ -50,7 +50,10 @@ public sealed class ModularMonolithArchitectureTests
         "Inventory",
         "Customers",
         "Devices",
-        "SLA"
+        "SLA",
+        "Inspections",
+        "Billing",
+        "Reviews"
     };
 
     /// <summary>
@@ -70,9 +73,7 @@ public sealed class ModularMonolithArchitectureTests
         "RepairShop.Infrastructure.Modules.Reports.Persistence.ReportsQueryService",
         "RepairShop.Infrastructure.Modules.SLA.Persistence.SlaQueryService",
         "RepairShop.Infrastructure.Modules.Reviews.Persistence.ReviewQueryService",
-        "RepairShop.Infrastructure.Persistence.Repositories.ReportsQueryService",
-        "RepairShop.Infrastructure.Persistence.Repositories.SlaQueryService",
-        "RepairShop.Infrastructure.Persistence.Repositories.ReviewRepository"
+        "RepairShop.Infrastructure.Persistence.Repositories.ReportsQueryService"
     };
 
     /// <summary>

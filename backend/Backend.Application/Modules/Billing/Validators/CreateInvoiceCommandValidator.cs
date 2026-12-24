@@ -4,7 +4,7 @@ using RepairShop.Domain.Modules.Billing.Enums;
 
 namespace RepairShop.Application.Modules.Billing.Validators;
 
-public class CreateInvoiceCommandValidator : AbstractValidator<CreateInvoiceCommand>
+internal sealed class CreateInvoiceCommandValidator : AbstractValidator<CreateInvoiceCommand>
 {
     public CreateInvoiceCommandValidator()
     {

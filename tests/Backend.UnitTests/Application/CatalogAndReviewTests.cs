@@ -11,6 +11,7 @@ using RepairShop.Application.Modules.Catalog.Queries;
 using RepairShop.Application.Modules.Catalog.Validators;
 using RepairShop.Application.Modules.Devices;
 using RepairShop.Application.Modules.Devices.Persistence;
+using RepairShop.Application.Modules.Reviews.Persistence;
 using RepairShop.Application.Modules.Reviews.Queries;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Common.Exceptions;
@@ -415,16 +416,16 @@ public class CatalogAndReviewTests
             new(Guid.NewGuid(), 5, "Kỹ thuật viên ký tên linh kiện rõ ràng.", "Trần Thị B", DateTime.UtcNow.AddDays(-3)),
         };
 
-        var reviewRepoMock = new Mock<IReviewRepository>();
+        var reviewQueryMock = new Mock<IReviewQueryService>();
         var serviceCatalogMock = new Mock<IServiceCatalogContract>();
 
         serviceCatalogMock.Setup(r => r.GetByIdAsync(serviceId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ServiceCatalogItemDto(serviceId, service.Name, service.Description, service.BasePrice, service.DeviceType, service.ImageUrl, service.IsActive, service.IsDeleted));
-        reviewRepoMock
-            .Setup(r => r.GetByServiceIdAsync(serviceId, 1, 2))
+        reviewQueryMock
+            .Setup(r => r.GetByServiceIdAsync(serviceId, 1, 2, It.IsAny<CancellationToken>()))
             .ReturnsAsync((expectedSummary, expectedItems, 3));
 
-        var handler = new GetReviewsQueryHandler(reviewRepoMock.Object, serviceCatalogMock.Object);
+        var handler = new GetServiceReviewsQueryHandler(reviewQueryMock.Object, serviceCatalogMock.Object);
         var result = await handler.Handle(
             new GetServiceReviewsQuery(serviceId, Page: 1, PageSize: 2),
             CancellationToken.None);

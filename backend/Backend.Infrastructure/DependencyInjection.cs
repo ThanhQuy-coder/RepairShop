@@ -30,9 +30,6 @@ public static class DependencyInjection
         // Identity đã tách sang IdentityModule (MIG-03).
 
         // Content, Catalog, Diagnostics đã tách sang ContentModule / CatalogModule / DiagnosticsModule (MIG-02).
-        // Adapter tạm thời cung cấp điểm đánh giá cho IServiceRatingLookup (chuyển sang ReviewsModule ở MIG-07).
-        services.AddScoped<RepairShop.Application.Modules.Catalog.Contracts.Ports.IServiceRatingLookup, TemporaryServiceRatingLookup>();
-
         // Customers & Devices đã tách sang CustomersModule / DevicesModule (MIG-05).
         // Inverted port tạm thời cho Devices -> Tickets (chuyển sang TicketsModule ở MIG-09).
         services.AddScoped<RepairShop.Application.Modules.Devices.Contracts.Ports.IDeviceActiveTicketLookup,
@@ -45,15 +42,16 @@ public static class DependencyInjection
         services.AddScoped<IRepairStatusRepository, RepairStatusRepository>();
         services.AddScoped<ITicketCodeGenerator, TicketCodeGenerator>();
         services.AddScoped<IQuoteRepository, QuoteRepository>();
-        services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<IWarrantyCodeGenerator, WarrantyCodeGenerator>();
         services.AddScoped<IReportsQueryService, ReportsQueryService>();
         services.AddScoped<IWarrantyRepository, WarrantyRepository>();
         services.AddScoped<IWarrantyPackageRepository, WarrantyPackageRepository>();
-        services.AddScoped<IInspectionRepository, InspectionRepository>();
-        services.AddScoped<IReviewRepository, ReviewRepository>();
         services.AddScoped<ITimeSlotConfigRepository, TimeSlotConfigRepository>();
         services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+        // Inspections, Billing, Reviews đã tách sang module riêng (MIG-07).
+        // Adapters tạm thời cho Tickets/Quotes (chuyển sang QuotesModule ở MIG-08 và TicketsModule ở MIG-09).
+        services.AddScoped<RepairShop.Application.Modules.Tickets.Contracts.ITicketLookupContract, TemporaryTicketLookupContract>();
+        services.AddScoped<RepairShop.Application.Modules.Quotes.Contracts.IQuoteLookupContract, TemporaryQuoteLookupContract>();
         // SLA đã tách sang SlaModule (MIG-06).
         // Adapter tạm thời cung cấp thông tin ticket cho SLA monitoring (chuyển sang TicketsModule ở MIG-09).
         services.AddScoped<RepairShop.Application.Modules.Tickets.Contracts.ITicketSlaInfoContract, TemporaryTicketSlaInfoContract>();

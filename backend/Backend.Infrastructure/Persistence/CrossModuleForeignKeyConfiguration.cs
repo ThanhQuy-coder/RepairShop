@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
+using RepairShop.Domain.Modules.Quotes;
+using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Entities;
 using RepairShop.Domain.Modules.Tickets;
 
@@ -47,6 +50,32 @@ internal static class CrossModuleForeignKeyConfiguration
             .HasOne<RepairTicket>()
             .WithMany()
             .HasForeignKey(x => x.RepairTicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        // Billing (Invoice) -> Tickets (1:1 Cascade), Identity (Restrict), Quotes (Restrict)
+        modelBuilder.Entity<Invoice>()
+            .HasOne<RepairTicket>()
+            .WithOne()
+            .HasForeignKey<Invoice>(i => i.RepairTicketId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Invoice>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(i => i.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Invoice>()
+            .HasOne<Quote>()
+            .WithMany()
+            .HasForeignKey(i => i.QuoteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Reviews (Review) -> Tickets (1:1 Cascade)
+        modelBuilder.Entity<Review>()
+            .HasOne<RepairTicket>()
+            .WithOne()
+            .HasForeignKey<Review>(r => r.RepairTicketId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

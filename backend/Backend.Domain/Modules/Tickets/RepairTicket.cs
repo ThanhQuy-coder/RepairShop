@@ -1,8 +1,6 @@
 using RepairShop.Domain.Modules.Inventory.Exceptions;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Exceptions;
-using RepairShop.Domain.Modules.Billing;
-using RepairShop.Domain.Modules.Billing.Enums;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
@@ -63,8 +61,6 @@ public class RepairTicket : BaseEntity
     public string? RequiredPartsNote { get; private set; }
 
     public string? CompletionNotes { get; private set; }
-
-    public Invoice? Invoice { get; private set; }
 
     private RepairTicket() { } // for EF Core
 
@@ -264,11 +260,11 @@ public class RepairTicket : BaseEntity
     /// Đây là business rule hợp lý dù Tuần 4 chỉ mock payment: mock không có nghĩa là bỏ qua ràng buộc
     /// nghiệp vụ "phải thu tiền trước khi trả máy", chỉ là không tích hợp cổng thanh toán thật.
     /// </summary>
-    public void Deliver(RepairStatus deliveredStatus, Guid changedByUserId, string? note = null)
+    public void Deliver(RepairStatus deliveredStatus, Guid changedByUserId, bool hasInvoice, bool isInvoicePaid, string? note = null)
     {
-        if (Invoice is null)
+        if (!hasInvoice)
             throw new DomainException("Phải xuất hóa đơn trước khi bàn giao thiết bị.");
-        if (Invoice.PaidAt is null)
+        if (!isInvoicePaid)
             throw new DomainException("Hóa đơn chưa được thanh toán, không thể bàn giao thiết bị.");
 
         ChangeStatus(deliveredStatus, changedByUserId, note); // enforce transition READY_FOR_PICKUP -> DELIVERED
@@ -393,19 +389,6 @@ public class RepairTicket : BaseEntity
         MarkUpdated();
     }
 
-    /// <summary>Chỉ phát lệnh xuất hóa đơn khi ticket đã READY_FOR_PICKUP (BR-09: tối đa 1 Invoice).</summary>
-    public Invoice CreateInvoice(PaymentMethod paymentMethod, decimal totalAmount,
-        Guid createdByUserId, Guid? quoteId = null)
-    {
-        if (Status.Code != RepairStatusCodes.ReadyForPickup)
-            throw new DomainException("Chỉ xuất hóa đơn khi thiết bị đã sẵn sàng bàn giao (READY_FOR_PICKUP).");
-        if (Invoice is not null)
-            throw new DomainException("Ticket này đã có hóa đơn.");
-
-        Invoice = new Invoice(Id, quoteId, totalAmount, paymentMethod, createdByUserId);
-        return Invoice;
-    }
-
     /// <summary>
     /// FR-038/BR-12: Khách quay lại trong hạn bảo hành -> tạo ticket sửa chữa MỚI, liên kết
     /// ParentTicketId về ticket gốc, KHÔNG tính phí (theo mô tả Task 1 Tuần 1) hoặc tính phí
@@ -427,20 +410,5 @@ public class RepairTicket : BaseEntity
 
         if (Warranty.IsExpired())
             throw new DomainException("Bảo hành đã hết hạn, không thể tạo yêu cầu bảo hành.");
-    }
-    
-    public Reviews.Review? Review { get; private set; }
-
-    /// <summary>BR-11: Ticket tối đa 1 Review, chỉ cho phép đánh giá sau khi DELIVERED.</summary>
-    public Reviews.Review CreateReview(int rating, string? comment)
-    {
-        if (Status.Code != RepairStatusCodes.Delivered)
-            throw new DomainException("Chỉ đánh giá được sau khi thiết bị đã được bàn giao.");
-
-        if (Review is not null)
-            throw new DomainException("Ticket này đã được đánh giá trước đó.");
-
-        Review = new Reviews.Review(Id, CustomerId, rating, comment);
-        return Review;
     }
 }

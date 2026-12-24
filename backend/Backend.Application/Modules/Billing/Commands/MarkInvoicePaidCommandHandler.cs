@@ -1,11 +1,11 @@
 using MediatR;
 using RepairShop.Application.Common.Exceptions;
-using RepairShop.Application.Common.Interfaces;
 using RepairShop.Application.Modules.Billing.DTOs;
+using RepairShop.Application.Modules.Billing.Persistence;
 
 namespace RepairShop.Application.Modules.Billing.Commands;
 
-public class MarkInvoicePaidCommandHandler : IRequestHandler<MarkInvoicePaidCommand, InvoiceResponse>
+internal sealed class MarkInvoicePaidCommandHandler : IRequestHandler<MarkInvoicePaidCommand, InvoiceResponse>
 {
     private readonly IInvoiceRepository _invoiceRepository;
 

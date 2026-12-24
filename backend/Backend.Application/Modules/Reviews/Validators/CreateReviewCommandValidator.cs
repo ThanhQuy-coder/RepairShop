@@ -3,7 +3,7 @@ using FluentValidation;
 
 namespace RepairShop.Application.Modules.Reviews.Validators;
 
-public class CreateReviewCommandValidator : AbstractValidator<CreateReviewCommand>
+internal sealed class CreateReviewCommandValidator : AbstractValidator<CreateReviewCommand>
 {
     public CreateReviewCommandValidator()
     {

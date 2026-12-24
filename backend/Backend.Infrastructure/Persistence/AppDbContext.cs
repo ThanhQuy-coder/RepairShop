@@ -5,34 +5,37 @@ using RepairShop.Application.Common.Events;
 using RepairShop.Domain.Common;
 using RepairShop.Domain.Common.Enums;
 using RepairShop.Domain.Modules.Appointments;
-using RepairShop.Domain.Modules.Billing;
+using RepairShop.Domain.Modules.Billing.Entities;
 using RepairShop.Domain.Modules.Catalog.Entities;
 using RepairShop.Domain.Modules.Content.Entities;
 using RepairShop.Domain.Modules.Customers.Entities;
 using RepairShop.Domain.Modules.Devices.Entities;
 using RepairShop.Domain.Modules.Diagnostics.Entities;
 using RepairShop.Domain.Modules.Identity.Entities;
-using RepairShop.Domain.Modules.Inspections;
+using RepairShop.Domain.Modules.Inspections.Entities;
 using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Notifications.Entities;
 using RepairShop.Domain.Modules.Quotes;
-using RepairShop.Domain.Modules.Reviews;
+using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.SLA.Entities;
 using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Warranty;
+using RepairShop.Infrastructure.Modules.Billing.Persistence;
 using RepairShop.Infrastructure.Modules.Catalog.Persistence;
 using RepairShop.Infrastructure.Modules.Content.Persistence;
 using RepairShop.Infrastructure.Modules.Customers.Persistence;
 using RepairShop.Infrastructure.Modules.Devices.Persistence;
 using RepairShop.Infrastructure.Modules.Diagnostics.Persistence;
 using RepairShop.Infrastructure.Modules.Identity.Persistence;
+using RepairShop.Infrastructure.Modules.Inspections.Persistence;
 using RepairShop.Infrastructure.Modules.Inventory.Persistence;
 using RepairShop.Infrastructure.Modules.Notifications.Persistence;
+using RepairShop.Infrastructure.Modules.Reviews.Persistence;
 using RepairShop.Infrastructure.Modules.SLA.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext
+public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;

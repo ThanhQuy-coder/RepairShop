@@ -8,13 +8,10 @@ using RepairShop.Domain.Common;
 using RepairShop.Application.Modules.Tickets.Queries;
 using RepairShop.Application.Modules.Warranty.Commands;
 using RepairShop.Application.Modules.Reviews.Commands;
-using RepairShop.Application.Modules.Billing.Commands;
-using RepairShop.Application.Modules.Inspections;
 using RepairShop.Application.Modules.Inventory.Commands;
 using RepairShop.Application.Modules.Quotes.Commands;
 using RepairShop.Application.Modules.Quotes.Queries;
 using RepairShop.Application.Modules.Warranty.Queries;
-using RepairShop.Domain.Modules.Inspections;
 
 namespace RepairShop.API.Controllers;
 
@@ -176,38 +173,11 @@ public class TicketsController : ControllerBase
 
     public record FailQaBody(string FailureReason);
 
-    [HttpGet("{id:guid}/inspections/{type}")]
-    [Authorize]
-    public async Task<IActionResult> GetInspection(Guid id, InspectionType type) =>
-        Ok(await _mediator.Send(new GetInspectionQuery(id, type)));
-
-    [HttpGet("{id:guid}/inspection-templates/{type}")]
-    [Authorize]
-    public async Task<IActionResult> GetInspectionTemplates(Guid id, InspectionType type) =>
-        Ok(await _mediator.Send(new GetInspectionTemplatesQuery(id, type)));
-
-    [HttpPut("{id:guid}/inspections/{type}")]
-    [Authorize(Roles = Roles.Technician)]
-    public async Task<IActionResult> SaveInspection(Guid id, InspectionType type, SaveInspectionBody body) =>
-        Ok(await _mediator.Send(new SaveInspectionCommand(id, type, body.Items)));
-
-    public record SaveInspectionBody(List<InspectionItemInput> Items);
-
     [HttpPatch("{id:guid}/qa-fail")]
     [Authorize(Roles = Roles.Technician)]
     public async Task<IActionResult> FailQualityCheck(Guid id, FailQaBody body)
     {
         var result = await _mediator.Send(new FailQualityCheckCommand(id, body.FailureReason));
-        return Ok(result);
-    }
-
-    public record CreateInvoiceBody(string PaymentMethod);
-
-    [HttpPost("{id:guid}/invoice")]
-    [Authorize(Policy = AuthorizationPolicies.ReceptionistOrAdmin)]
-    public async Task<IActionResult> CreateInvoice(Guid id, CreateInvoiceBody body)
-    {
-        var result = await _mediator.Send(new CreateInvoiceCommand(id, body.PaymentMethod));
         return Ok(result);
     }
 
@@ -266,16 +236,6 @@ public class TicketsController : ControllerBase
         var result = await _mediator.Send(new CreateWarrantyClaimCommand(
             id, body.IssueReported, body.AppointmentDate, body.TimeSlotId));
         return CreatedAtAction(nameof(GetById), new { id = result.Id }, result);
-    }
-
-    public record CreateReviewBody(int Rating, string? Comment);
-
-    [HttpPost("{id:guid}/review")]
-    [Authorize(Roles = Roles.Customer)]
-    public async Task<IActionResult> CreateReview(Guid id, CreateReviewBody body)
-    {
-        var result = await _mediator.Send(new CreateReviewCommand(id, body.Rating, body.Comment));
-        return CreatedAtAction(nameof(GetById), new { id }, result);
     }
 
     [HttpGet("~/api/customers/{id:guid}/tickets")]

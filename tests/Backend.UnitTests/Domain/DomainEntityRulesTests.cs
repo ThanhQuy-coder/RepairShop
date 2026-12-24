@@ -8,7 +8,9 @@ using RepairShop.Domain.Modules.Inventory.Entities;
 using RepairShop.Domain.Modules.Inventory.Enums;
 using RepairShop.Domain.Modules.Quotes;
 using RepairShop.Domain.Modules.Quotes.Enums;
-using RepairShop.Domain.Modules.Reviews;
+using RepairShop.Domain.Modules.Billing.Entities;
+using RepairShop.Domain.Modules.Billing.Enums;
+using RepairShop.Domain.Modules.Reviews.Entities;
 using RepairShop.Domain.Modules.Tickets;
 using RepairShop.Domain.Modules.Tickets.Enums;
 using RepairShop.Domain.Modules.Warranty;
@@ -161,18 +163,16 @@ public class DomainEntityRulesTests
 
         // Invoice & Payment gate before Deliver
         Assert.Throws<DomainException>(() =>
-            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId));
+            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId, hasInvoice: false, isInvoicePaid: false));
 
-        var invoice = ticket.CreateInvoice(PaymentMethod.Cash, 250_000m, userId);
+        var invoice = new Invoice(ticket.Id, null, 250_000m, PaymentMethod.Cash, userId);
         Assert.Throws<DomainException>(() =>
-            ticket.CreateInvoice(PaymentMethod.Cash, 250_000m, userId)); // BR-09: tối đa 1 invoice
-        Assert.Throws<DomainException>(() =>
-            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId)); // chưa thanh toán
+            ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId, hasInvoice: true, isInvoicePaid: false)); // chưa thanh toán
 
         invoice.MarkAsPaid();
         Assert.Throws<DomainException>(() => invoice.MarkAsPaid()); // không thanh toán 2 lần
 
-        ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId);
+        ticket.Deliver(Status(8, RepairStatusCodes.Delivered), userId, hasInvoice: true, isInvoicePaid: true);
         Assert.NotNull(ticket.DeliveredAt);
 
         // Warranty & Review after Delivered
@@ -186,9 +186,8 @@ public class DomainEntityRulesTests
         Assert.Equal(WarrantyStatus.Voided, warranty.Status);
         Assert.Throws<DomainException>(() => ticket.EnsureCanCreateWarrantyClaim());
 
-        var review = ticket.CreateReview(5, "Rất hài lòng");
+        var review = new Review(ticket.Id, ticket.CustomerId, 5, "Rất hài lòng");
         Assert.Equal(5, review.Rating);
-        Assert.Throws<DomainException>(() => ticket.CreateReview(4, "Đánh giá lần 2"));
     }
 
     [Fact]
