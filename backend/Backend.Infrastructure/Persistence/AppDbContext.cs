@@ -39,7 +39,7 @@ using RepairShop.Infrastructure.Modules.Warranty.Persistence;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext, IQuotesDbContext, IAppointmentsDbContext, IWarrantyDbContext, ITicketsDbContext
+internal sealed class AppDbContext : DbContext, IContentDbContext, ICatalogDbContext, IDiagnosticsDbContext, IIdentityDbContext, INotificationsDbContext, IInventoryDbContext, ICustomersDbContext, IDevicesDbContext, ISlaDbContext, IInspectionsDbContext, IBillingDbContext, IReviewsDbContext, IQuotesDbContext, IAppointmentsDbContext, IWarrantyDbContext, ITicketsDbContext
 {
     private readonly IPublisher? _publisher;
     private readonly IPostCommitEventBuffer? _postCommitEventBuffer;

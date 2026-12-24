@@ -422,6 +422,54 @@ public sealed class ModularMonolithArchitectureTests
             $"AppDbContext không được chứa SLA lifecycle hook (đã tách sang SLA module ở MIG-06): {string.Join(", ", forbiddenMethods)}");
     }
 
+    [Fact]
+    public void AllBusinessModules_ShouldBeRegisteredInMigratedModules_WithZeroExemptions()
+    {
+        Assert.Equal(18, MigratedModules.Count);
+        Assert.Empty(TemporaryExemptions);
+
+        var discoveredModules = DomainAssembly.GetTypes()
+            .Concat(ApplicationAssembly.GetTypes())
+            .Concat(InfrastructureAssembly.GetTypes())
+            .Where(t => !t.Name.StartsWith("<", StringComparison.Ordinal))
+            .Select(t => ExtractModuleName(t.Namespace, out _))
+            .Where(m => m is not null)
+            .Select(m => m!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(m => m, StringComparer.Ordinal)
+            .ToList();
+
+        var unmigrated = discoveredModules.Where(m => !MigratedModules.Contains(m)).ToList();
+        Assert.True(unmigrated.Count == 0,
+            $"Phát hiện module chưa được khóa trong MigratedModules: {string.Join(", ", unmigrated)}");
+
+        var missing = MigratedModules.Where(m => !discoveredModules.Contains(m)).ToList();
+        Assert.True(missing.Count == 0,
+            $"Module trong MigratedModules không tồn tại trong code: {string.Join(", ", missing)}");
+    }
+
+    [Fact]
+    public void ReadOnlyDbContextWhitelist_ShouldContainExactThreeQueryServices()
+    {
+        var expected = new[]
+        {
+            "RepairShop.Infrastructure.Modules.Reports.Persistence.ReportsQueryService",
+            "RepairShop.Infrastructure.Modules.Reviews.Persistence.ReviewQueryService",
+            "RepairShop.Infrastructure.Modules.SLA.Persistence.SlaQueryService"
+        };
+
+        Assert.Equal(3, ReadOnlyDbContextWhitelist.Count);
+        Assert.Equal(expected, ReadOnlyDbContextWhitelist.OrderBy(x => x, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void AppDbContext_ShouldBeInternalSealed()
+    {
+        var dbContextType = typeof(AppDbContext);
+        Assert.False(dbContextType.IsPublic, "AppDbContext phải là internal để ngăn rò rỉ ra ngoài Backend.Infrastructure.");
+        Assert.True(dbContextType.IsSealed, "AppDbContext phải là sealed.");
+    }
+
     private static string? ExtractModuleName(string? ns, out string layer)
     {
         layer = string.Empty;

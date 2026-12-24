@@ -3,13 +3,13 @@ using Microsoft.Extensions.Logging;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
-public class ApplicationDbContextInitialiser
+public sealed class ApplicationDbContextInitialiser
 {
     private readonly AppDbContext _context;
     private readonly IEnumerable<IDataSeeder> _seeders;
     private readonly ILogger<ApplicationDbContextInitialiser> _logger;
 
-    public ApplicationDbContextInitialiser(
+    internal ApplicationDbContextInitialiser(
         AppDbContext context,
         IEnumerable<IDataSeeder> seeders,
         ILogger<ApplicationDbContextInitialiser> logger)

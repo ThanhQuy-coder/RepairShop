@@ -4,7 +4,7 @@ using RepairShop.Domain.Modules.Diagnostics.Entities;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
-public class DiagnosisSymptomSeeder : IDataSeeder
+internal sealed class DiagnosisSymptomSeeder : IDataSeeder
 {
     private readonly AppDbContext _context;
     public DiagnosisSymptomSeeder(AppDbContext context) => _context = context;

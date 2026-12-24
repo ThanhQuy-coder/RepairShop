@@ -3,7 +3,7 @@ using RepairShop.Domain.Modules.Inventory.Entities;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
-public class InventorySeeder : IDataSeeder
+internal sealed class InventorySeeder : IDataSeeder
 {
     private static readonly Guid AdminUserId =
         Guid.Parse("11111111-1111-1111-1111-111111111111");

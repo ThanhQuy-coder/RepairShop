@@ -7,7 +7,7 @@ using RepairShop.Application.Common.Interfaces;
 
 namespace RepairShop.Infrastructure.Persistence;
 
-public class UnitOfWork : IUnitOfWork
+internal sealed class UnitOfWork : IUnitOfWork
 {
     private readonly AppDbContext _context;
     private readonly IPublisher? _publisher;

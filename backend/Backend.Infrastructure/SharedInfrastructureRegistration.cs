@@ -41,7 +41,10 @@ public static class SharedInfrastructureRegistration
 
         services.AddScoped<IReadOnlyDbContext, ReadOnlyDbContext>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-        services.AddScoped<ApplicationDbContextInitialiser>();
+        services.AddScoped(sp => new ApplicationDbContextInitialiser(
+            sp.GetRequiredService<AppDbContext>(),
+            sp.GetServices<IDataSeeder>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<ApplicationDbContextInitialiser>>()));
         services.AddScoped<IDataSeeder, ReviewSampleSeeder>();
 
         services.AddHttpContextAccessor();

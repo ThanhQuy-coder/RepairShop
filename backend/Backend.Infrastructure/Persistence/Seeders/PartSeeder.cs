@@ -4,7 +4,7 @@ using RepairShop.Domain.Modules.Inventory.Entities;
 
 namespace RepairShop.Infrastructure.Persistence.Seeders;
 
-public class PartSeeder : IDataSeeder
+internal sealed class PartSeeder : IDataSeeder
 {
     private readonly AppDbContext _context;
 
